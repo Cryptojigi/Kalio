@@ -1,15 +1,70 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "SF Pro Display";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    local("SF Pro Display"),
+    local("SF Pro Text"),
+    url("/fonts/SFProDisplay-Regular.woff") format("woff");
+}
+
+@font-face {
+  font-family: "SF Pro Display";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src:
+    local("SF Pro Display Medium"),
+    local("SF Pro Display"),
+    local("SF Pro Text"),
+    url("/fonts/SFProDisplay-Medium.woff") format("woff");
+}
+
+@font-face {
+  font-family: "SF Pro Display";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src:
+    local("SF Pro Display Semibold"),
+    local("SF Pro Display Medium"),
+    local("SF Pro Display"),
+    url("/fonts/SFProDisplay-Medium.woff") format("woff");
+}
+
+@font-face {
+  font-family: "SF Pro Display";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src:
+    local("SF Pro Display Bold"),
+    local("SF Pro Display"),
+    url("/fonts/SFProDisplay-Bold.woff") format("woff");
+}
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+}
+
 :root {
-  --bg: #0a0c10;
-  --surface: #11141b;
-  --surface-2: #171b24;
-  --border: #232936;
-  --text: #eef1f6;
-  --muted: #8b95a7;
-  --accent: #e5a93c;
-  --positive: #34c78a;
-  --negative: #e05d5d;
+  --bg: #090b0c;
+  --surface: #0f1412;
+  --surface-2: #151c19;
+  --border: #1e2924;
+  --text: #f2f5f3;
+  --muted: #8a9992;
+  --accent: #10b981;
+  --accent-bright: #34d399;
+  --teal: #2dd4bf;
+  --sand: #d4b982;
+  --positive: #34d399;
+  --negative: #f87171;
+  --font-ios: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
 }
 
 * {
@@ -17,17 +72,26 @@
 }
 
 html,
+body,
+button,
+input,
+select,
+textarea,
+code,
+pre,
+.mono {
+  font-family: var(--font-ios);
+}
+
+html,
 body {
   background-color: var(--bg);
   color: var(--text);
-  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
+.tabular-nums,
 .mono {
-  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
 }
