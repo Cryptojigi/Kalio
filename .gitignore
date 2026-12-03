@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Next.js
+.next/
+out/
+build/
+next-env.d.ts
+
+# Env & secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+contracts/.env
+contracts/.env.*
+
+# Foundry artifacts
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+
+# OS & logs
+.DS_Store
+*.log
+*.tsbuildinfo
