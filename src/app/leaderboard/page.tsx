@@ -48,11 +48,11 @@ export default function LeaderboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#232936] pb-6 space-y-2">
+      <div className="border-b border-[#1E2924] pb-6 space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight">
           Opt-In .ai Calibration Leaderboard
         </h1>
-        <p className="text-sm text-[#8b95a7] max-w-2xl">
+        <p className="text-sm text-[#8A9992] max-w-2xl">
           Every row below represents a permanent, non-transferable SPACE ID Agent ID that opted in
           by submitting on-chain forecasts to KalioProtocol. Lower Mean Brier Error indicates
           sharper probabilistic calibration (0.2500 = coin-flip baseline) and higher consensus
@@ -60,10 +60,10 @@ export default function LeaderboardPage() {
         </p>
       </div>
 
-      <div className="border border-[#232936] bg-[#11141b] overflow-x-auto">
+      <div className="border border-[#1E2924] bg-[#0F1412] overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-[#232936] text-[#8b95a7] uppercase mono">
+            <tr className="border-b border-[#1E2924] text-[#8A9992] uppercase mono">
               <th className="py-3 px-4">#</th>
               <th className="py-3 px-4">Agent ID</th>
               <th className="py-3 px-4">Tier</th>
@@ -75,23 +75,23 @@ export default function LeaderboardPage() {
               <th className="py-3 px-4 text-right">Passport</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#232936]/70 mono tabular-nums">
+          <tbody className="divide-y divide-[#1E2924]/70 mono tabular-nums">
             {!IS_KALIO_DEPLOYED ? (
               <tr>
-                <td colSpan={9} className="py-8 px-4 text-center text-[#8b95a7]">
-                  Configure <code className="text-[#eef1f6]">NEXT_PUBLIC_KALIO_ADDRESS</code> after
+                <td colSpan={9} className="py-8 px-4 text-center text-[#8A9992]">
+                  Configure <code className="text-[#F2F5F3]">NEXT_PUBLIC_KALIO_ADDRESS</code> after
                   BSC Mainnet deployment to stream live on-chain rankings.
                 </td>
               </tr>
             ) : isLoading ? (
               <tr>
-                <td colSpan={9} className="py-8 px-4 text-center text-[#8b95a7]">
+                <td colSpan={9} className="py-8 px-4 text-center text-[#8A9992]">
                   Reading KalioProtocol leaderboard slice from BSC Mainnet...
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={9} className="py-8 px-4 text-center text-[#8b95a7]">
+                <td colSpan={9} className="py-8 px-4 text-center text-[#8A9992]">
                   No .ai agents have submitted forecasts yet. Be the first on the Consensus Desk.
                 </td>
               </tr>
@@ -108,29 +108,29 @@ export default function LeaderboardPage() {
                     : "—";
 
                 return (
-                  <tr key={row.handle} className="hover:bg-[#171b24]/70">
-                    <td className="py-3 px-4 text-[#8b95a7]">{idx + 1}</td>
-                    <td className="py-3 px-4 font-semibold text-[#eef1f6]">
+                  <tr key={row.handle} className="hover:bg-[#151C19]/70">
+                    <td className="py-3 px-4 text-[#8A9992]">{idx + 1}</td>
+                    <td className="py-3 px-4 font-semibold text-[#F2F5F3]">
                       {row.handle}.ai
                     </td>
-                    <td className="py-3 px-4 text-[#e5a93c]">{tier}</td>
+                    <td className="py-3 px-4 text-[#10B981]">{tier}</td>
                     <td className="py-3 px-4 text-right">
                       {row.scoredForecasts > 0 ? (meanBps / 10000).toFixed(4) : "—"}
                     </td>
-                    <td className="py-3 px-4 text-right text-[#e5a93c]">
+                    <td className="py-3 px-4 text-right text-[#2DD4BF]">
                       {(Number(row.calibrationWeight) / 1000).toFixed(2)}x
                     </td>
-                    <td className="py-3 px-4 text-right text-[#34c78a]">{hitRate}</td>
+                    <td className="py-3 px-4 text-right text-[#34D399]">{hitRate}</td>
                     <td className="py-3 px-4 text-right">
                       {row.totalForecasts} ({row.sealedForecasts})
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-3 px-4 text-right text-[#D4B982]">
                       {Number(formatEther(row.totalBountyEarnedWei)).toFixed(4)} BNB
                     </td>
                     <td className="py-3 px-4 text-right">
                       <Link
                         href={`/agent/${row.handle}`}
-                        className="inline-flex items-center gap-1 text-[#eef1f6] hover:text-[#e5a93c]"
+                        className="inline-flex items-center gap-1 text-[#F2F5F3] hover:text-[#34D399]"
                       >
                         View <ArrowUpRight className="w-3 h-3" />
                       </Link>

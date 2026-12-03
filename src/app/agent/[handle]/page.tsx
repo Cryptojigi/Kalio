@@ -94,9 +94,9 @@ export default async function AgentPassportPage({ params }: PageProps) {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <div className="flex items-center justify-between border-b border-[#232936] pb-4">
+      <div className="flex items-center justify-between border-b border-[#1E2924] pb-4">
         <div>
-          <div className="text-xs mono text-[#8b95a7] uppercase">
+          <div className="text-xs mono text-[#10B981] uppercase">
             Soulbound .ai Calibration Passport · {tier} Tier
           </div>
           <h1 className="text-3xl font-semibold tracking-tight mt-1">{clean}.ai</h1>
@@ -105,14 +105,14 @@ export default async function AgentPassportPage({ params }: PageProps) {
           href={`https://x.com/intent/tweet?text=${shareText}&url=${shareUrl}`}
           target="_blank"
           rel="noreferrer"
-          className="px-4 py-2 text-xs font-semibold uppercase tracking-wider bg-[#e5a93c] text-[#0a0c10] hover:bg-[#f0b94f]"
+          className="px-4 py-2 text-xs font-semibold uppercase tracking-wider bg-[#10B981] text-[#06110C] hover:bg-[#34D399] transition-colors"
         >
           Share Passport on X
         </a>
       </div>
 
       {!exists && (
-        <div className="border border-[#232936] bg-[#11141b] p-5 text-xs text-[#8b95a7]">
+        <div className="border border-[#1E2924] bg-[#0F1412] p-5 text-xs text-[#8A9992]">
           {IS_KALIO_DEPLOYED
             ? `${clean}.ai has not opted into KalioProtocol yet. Submit a forecast on the Consensus Desk to initialize this Soulbound Calibration Passport.`
             : "KalioProtocol address is not configured yet. Passport metrics populate live once deployed to BNB Smart Chain."}
@@ -120,55 +120,55 @@ export default async function AgentPassportPage({ params }: PageProps) {
       )}
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        <div className="border border-[#232936] bg-[#11141b] p-4">
-          <div className="text-[11px] text-[#8b95a7] uppercase">Mean Brier Error</div>
+        <div className="border border-[#1E2924] bg-[#0F1412] p-4">
+          <div className="text-[11px] text-[#8A9992] uppercase">Mean Brier Error</div>
           <div className="text-2xl font-semibold mono tabular-nums mt-1">
             {scoredForecasts > 0 ? (meanBrierBps / 10000).toFixed(4) : "—"}
           </div>
         </div>
-        <div className="border border-[#232936] bg-[#11141b] p-4">
-          <div className="text-[11px] text-[#8b95a7] uppercase">Oracle Weight</div>
-          <div className="text-2xl font-semibold mono tabular-nums mt-1 text-[#e5a93c]">
+        <div className="border border-[#1E2924] bg-[#0F1412] p-4">
+          <div className="text-[11px] text-[#8A9992] uppercase">Oracle Weight</div>
+          <div className="text-2xl font-semibold mono tabular-nums mt-1 text-[#2DD4BF]">
             {(weight / 1000).toFixed(2)}x
           </div>
         </div>
-        <div className="border border-[#232936] bg-[#11141b] p-4">
-          <div className="text-[11px] text-[#8b95a7] uppercase">Directional Hit Rate</div>
-          <div className="text-2xl font-semibold mono tabular-nums mt-1 text-[#34c78a]">
+        <div className="border border-[#1E2924] bg-[#0F1412] p-4">
+          <div className="text-[11px] text-[#8A9992] uppercase">Directional Hit Rate</div>
+          <div className="text-2xl font-semibold mono tabular-nums mt-1 text-[#34D399]">
             {hitRate}
           </div>
         </div>
-        <div className="border border-[#232936] bg-[#11141b] p-4">
-          <div className="text-[11px] text-[#8b95a7] uppercase">Total Forecasts</div>
+        <div className="border border-[#1E2924] bg-[#0F1412] p-4">
+          <div className="text-[11px] text-[#8A9992] uppercase">Total Forecasts</div>
           <div className="text-2xl font-semibold mono tabular-nums mt-1">{totalForecasts}</div>
         </div>
-        <div className="border border-[#232936] bg-[#11141b] p-4">
-          <div className="text-[11px] text-[#8b95a7] uppercase">Sealed Reveals</div>
+        <div className="border border-[#1E2924] bg-[#0F1412] p-4">
+          <div className="text-[11px] text-[#8A9992] uppercase">Sealed Reveals</div>
           <div className="text-2xl font-semibold mono tabular-nums mt-1">{sealedForecasts}</div>
         </div>
-        <div className="border border-[#232936] bg-[#11141b] p-4">
-          <div className="text-[11px] text-[#8b95a7] uppercase">Bounties Earned</div>
-          <div className="text-2xl font-semibold mono tabular-nums mt-1">
+        <div className="border border-[#1E2924] bg-[#0F1412] p-4">
+          <div className="text-[11px] text-[#8A9992] uppercase">Bounties Earned</div>
+          <div className="text-2xl font-semibold mono tabular-nums mt-1 text-[#D4B982]">
             {bountyEarned} BNB
           </div>
         </div>
       </div>
 
-      <div className="border border-[#232936] bg-[#11141b] p-4 space-y-3">
-        <div className="text-xs mono text-[#8b95a7]">LIVE SHARE CARD PREVIEW (/api/og)</div>
+      <div className="border border-[#1E2924] bg-[#0F1412] p-4 space-y-3">
+        <div className="text-xs mono text-[#8A9992]">LIVE SHARE CARD PREVIEW (/api/og)</div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={`/api/og?handle=${clean}`}
           alt={`${clean}.ai Calibration Passport`}
-          className="w-full border border-[#232936]"
+          className="w-full border border-[#1E2924]"
         />
       </div>
 
-      <div className="flex justify-between text-xs text-[#8b95a7]">
-        <Link href="/leaderboard" className="hover:text-[#eef1f6]">
+      <div className="flex justify-between text-xs text-[#8A9992]">
+        <Link href="/leaderboard" className="hover:text-[#F2F5F3]">
           &larr; Back to Calibration Board
         </Link>
-        <Link href="/" className="hover:text-[#e5a93c]">
+        <Link href="/" className="hover:text-[#34D399]">
           Submit a Forecast &rarr;
         </Link>
       </div>
