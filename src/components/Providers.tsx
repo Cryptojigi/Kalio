@@ -10,12 +10,15 @@ import { wagmiAdapter, projectId, networks } from "@/lib/wagmi";
 const appUrl =
   process.env.NEXT_PUBLIC_APP_URL || "https://kalio-bsc.vercel.app";
 
+const resolvedUrl =
+  typeof window !== "undefined" ? window.location.origin : appUrl;
+
 const metadata = {
   name: "Kalio",
   description:
     "Soulbound .ai Calibration, Epistemic Consensus & Proper Bounty Protocol on BNB Smart Chain",
-  url: appUrl,
-  icons: [`${appUrl}/favicon.ico`],
+  url: resolvedUrl,
+  icons: [`${resolvedUrl}/logo.svg`],
 };
 
 // Binance Web3 Wallet pinned #1 for Agent ID holders
@@ -38,8 +41,8 @@ createAppKit({
   allWallets: "SHOW",
   themeMode: "dark",
   themeVariables: {
-    "--w3m-accent": "#E5A93C",
-    "--w3m-color-mix": "#090B0E",
+    "--w3m-accent": "#10B981",
+    "--w3m-color-mix": "#090B0C",
     "--w3m-color-mix-strength": 25,
     "--w3m-border-radius-master": "2px",
     "--w3m-z-index": 99999,
@@ -57,7 +60,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());
 
   return (
-    <WagmiProvider config={wagmiAdapter.wagmiConfig} reconnectOnMount={false}>
+    <WagmiProvider config={wagmiAdapter.wagmiConfig}>
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     </WagmiProvider>
   );
