@@ -4,11 +4,14 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   useAccount,
+  useChainId,
   useReadContract,
   useReadContracts,
   useSignTypedData,
+  useSwitchChain,
   useWriteContract,
 } from "wagmi";
+import { useAppKitAccount } from "@reown/appkit/react";
 import {
   encodeAbiParameters,
   encodeFunctionData,
@@ -113,9 +116,20 @@ function formatCountdown(targetSec: number, nowSec: number): string {
 }
 
 export default function ConsensusDeskPage() {
-  const { address, isConnected } = useAccount();
+  const { address: wagmiAddress, isConnected: wagmiConnected } = useAccount();
+  const { address: appKitAddress, isConnected: appKitConnected } = useAppKitAccount();
+  const address = (wagmiAddress || appKitAddress) as Address | undefined;
+  const isConnected = Boolean((wagmiConnected || appKitConnected) && address);
+  const chainId = useChainId();
+  const { switchChainAsync } = useSwitchChain();
   const { writeContractAsync, isPending: isTxPending } = useWriteContract();
   const { signTypedDataAsync } = useSignTypedData();
+
+  async function ensureBscChain() {
+    if (wagmiConnected && chainId !== BSC_CHAIN_ID) {
+      await switchChainAsync({ chainId: BSC_CHAIN_ID });
+    }
+  }
 
   const [selectedRoundId, setSelectedRoundId] = useState<number>(0);
   const [mode, setMode] = useState<"open" | "sealed">("open");
@@ -282,6 +296,7 @@ export default function ConsensusDeskPage() {
     if (!activeRound) return;
 
     try {
+      await ensureBscChain();
       if (mode === "open") {
         const hash = await writeContractAsync({
           address: KALIO_ADDRESS,
@@ -347,6 +362,7 @@ export default function ConsensusDeskPage() {
       return;
     }
     try {
+      await ensureBscChain();
       const seal = JSON.parse(raw) as StoredSeal;
       const hash = await writeContractAsync({
         address: KALIO_ADDRESS,
@@ -380,6 +396,7 @@ export default function ConsensusDeskPage() {
     setStatusMsg(null);
     if (!activeRound) return;
     try {
+      await ensureBscChain();
       const hash = await writeContractAsync({
         address: KALIO_ADDRESS,
         abi: KALIO_ABI,
@@ -450,6 +467,7 @@ export default function ConsensusDeskPage() {
       return;
     }
     try {
+      await ensureBscChain();
       const feed = CHAINLINK_FEEDS[newFeedIdx];
       const strikeParsed = BigInt(Math.round(Number(newStrikeUsd) * 1e8));
       const hours = Math.max(1, Number(newHorizonHours));
@@ -482,9 +500,9 @@ export default function ConsensusDeskPage() {
   return (
     <div className="space-y-8">
       {/* Live Chainlink BSC Mainnet Price Strip */}
-      <section className="border border-[#232936] bg-[#11141b] px-4 py-3">
+      <section className="border border-[#1E2924] bg-[#0F1412] px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="text-xs text-[#8b95a7] uppercase tracking-wider mono">
+          <div className="text-xs text-[#8A9992] uppercase tracking-wider mono">
             BSC Mainnet Chainlink Feeds
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -492,8 +510,8 @@ export default function ConsensusDeskPage() {
               const live = livePrices[f.symbol];
               return (
                 <div key={f.symbol} className="flex items-center gap-2 text-xs mono tabular-nums">
-                  <span className="text-[#8b95a7]">{f.symbol}</span>
-                  <span className="text-[#eef1f6] font-medium">
+                  <span className="text-[#8A9992]">{f.symbol}</span>
+                  <span className="text-[#F2F5F3] font-medium">
                     {live ? formatChainlinkUsd(live.answer, f.decimals) : "Loading..."}
                   </span>
                 </div>
@@ -504,35 +522,35 @@ export default function ConsensusDeskPage() {
       </section>
 
       {/* Editorial Hero Header */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 border-b border-[#232936] pb-8">
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 border-b border-[#1E2924] pb-8">
         <div className="lg:col-span-2 space-y-3">
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#eef1f6]">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F2F5F3]">
             Soulbound .ai Calibration &amp; Epistemic Consensus
           </h1>
-          <p className="text-sm text-[#8b95a7] leading-relaxed max-w-2xl">
-            One permanent <code className="mono text-[#eef1f6]">name.ai</code> Agent ID equals one
+          <p className="text-sm text-[#8A9992] leading-relaxed max-w-2xl">
+            One permanent <code className="mono text-[#F2F5F3]">name.ai</code> Agent ID equals one
             lifelong Brier track record on BNB Smart Chain. Submit zero-stake probability forecasts,
             unlock EIP-712 contributor volatility analytics, and earn pro-rata sponsor bounties
             settled trustlessly by Chainlink.
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-3 border border-[#232936] bg-[#11141b] p-4 items-center">
+        <div className="grid grid-cols-3 gap-3 border border-[#1E2924] bg-[#0F1412] p-4 items-center">
           <div>
-            <div className="text-[11px] text-[#8b95a7] uppercase">Rounds</div>
+            <div className="text-[11px] text-[#8A9992] uppercase">Rounds</div>
             <div className="text-lg font-semibold mono tabular-nums mt-0.5">
               {IS_KALIO_DEPLOYED ? totalRounds : "—"}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[#8b95a7] uppercase">.ai Agents</div>
-            <div className="text-lg font-semibold mono tabular-nums mt-0.5">
+            <div className="text-[11px] text-[#8A9992] uppercase">.ai Agents</div>
+            <div className="text-lg font-semibold mono tabular-nums mt-0.5 text-[#34D399]">
               {IS_KALIO_DEPLOYED ? Number(agentCountRaw ?? 0n) : "—"}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[#8b95a7] uppercase">Bounties</div>
-            <div className="text-lg font-semibold mono tabular-nums mt-0.5 text-[#e5a93c]">
+            <div className="text-[11px] text-[#8A9992] uppercase">Bounties</div>
+            <div className="text-lg font-semibold mono tabular-nums mt-0.5 text-[#D4B982]">
               {IS_KALIO_DEPLOYED
                 ? `${Number(formatEther(totalBountyRaw ?? 0n)).toFixed(3)} BNB`
                 : "—"}
@@ -542,17 +560,17 @@ export default function ConsensusDeskPage() {
       </section>
 
       {!IS_KALIO_DEPLOYED && (
-        <section className="border border-[#e5a93c]/40 bg-[#e5a93c]/5 p-5 space-y-2">
-          <div className="text-sm font-medium text-[#e5a93c]">
+        <section className="border border-[#10B981]/40 bg-[#10B981]/5 p-5 space-y-2">
+          <div className="text-sm font-medium text-[#34D399]">
             Contract Ready for BSC Mainnet Deployment
           </div>
-          <p className="text-xs text-[#8b95a7] leading-relaxed">
+          <p className="text-xs text-[#8A9992] leading-relaxed">
             Live BSC Mainnet Chainlink price feeds above are reading directly from chainId 56. Set{" "}
-            <code className="mono text-[#eef1f6]">NEXT_PUBLIC_KALIO_ADDRESS</code> after running{" "}
-            <code className="mono text-[#eef1f6]">forge script script/Deploy.s.sol --broadcast</code>{" "}
+            <code className="mono text-[#F2F5F3]">NEXT_PUBLIC_KALIO_ADDRESS</code> after running{" "}
+            <code className="mono text-[#F2F5F3]">forge script script/Deploy.s.sol --broadcast</code>{" "}
             to activate live rounds, EIP-712 Alpha Desk unlocking, and bounty claims. Below you can
             still inspect the quadratic Brier scoring curve and preview exact{" "}
-            <code className="mono text-[#eef1f6]">baw contract-call</code> calldata.
+            <code className="mono text-[#F2F5F3]">baw contract-call</code> calldata.
           </p>
         </section>
       )}
@@ -562,28 +580,28 @@ export default function ConsensusDeskPage() {
         {/* Left: Rounds List */}
         <div className="lg:col-span-7 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-[#8b95a7]">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-[#8A9992]">
               Chainlink Calibration Rounds
             </h2>
             <button
               onClick={() => setShowCreateModal(true)}
-              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 border border-[#232936] bg-[#11141b] hover:border-[#e5a93c] text-[#eef1f6] transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 border border-[#1E2924] bg-[#0F1412] hover:border-[#10B981] text-[#F2F5F3] transition-colors"
             >
-              <Plus className="w-3.5 h-3.5 text-[#e5a93c]" />
+              <Plus className="w-3.5 h-3.5 text-[#10B981]" />
               New Round
             </button>
           </div>
 
           {rounds.length === 0 ? (
-            <div className="border border-[#232936] bg-[#11141b] p-6 space-y-3">
-              <div className="text-sm font-medium text-[#eef1f6]">
+            <div className="border border-[#1E2924] bg-[#0F1412] p-6 space-y-3">
+              <div className="text-sm font-medium text-[#F2F5F3]">
                 {IS_KALIO_DEPLOYED
                   ? "No rounds found on this contract yet."
                   : "Awaiting Deployed Contract Address"}
               </div>
-              <p className="text-xs text-[#8b95a7] leading-relaxed">
-                Once <code className="mono text-[#eef1f6]">KalioProtocol.sol</code> is deployed with{" "}
-                <code className="mono text-[#eef1f6]">Deploy.s.sol</code>, 6 live Chainlink rounds
+              <p className="text-xs text-[#8A9992] leading-relaxed">
+                Once <code className="mono text-[#F2F5F3]">KalioProtocol.sol</code> is deployed with{" "}
+                <code className="mono text-[#F2F5F3]">Deploy.s.sol</code>, 6 live Chainlink rounds
                 (45m, 3h, 24h, 48h, 5d, 9d) across BNB/USD, BTC/USD, ETH/USD, and SOL/USD appear
                 here automatically.
               </p>
@@ -616,24 +634,24 @@ export default function ConsensusDeskPage() {
                     }}
                     className={`w-full text-left border p-4 transition-colors ${
                       isSelected
-                        ? "border-[#e5a93c] bg-[#171b24]"
-                        : "border-[#232936] bg-[#11141b] hover:border-[#374151]"
+                        ? "border-[#10B981] bg-[#151C19]"
+                        : "border-[#1E2924] bg-[#0F1412] hover:border-[#2B3B34]"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <div className="flex items-center gap-2 text-xs mono text-[#8b95a7]">
+                        <div className="flex items-center gap-2 text-xs mono text-[#8A9992]">
                           <span>ROUND #{r.roundId.toString()}</span>
                           <span>·</span>
                           <span>{phase}</span>
                         </div>
-                        <div className="text-base font-semibold mt-1 text-[#eef1f6]">
+                        <div className="text-base font-semibold mt-1 text-[#F2F5F3]">
                           {r.symbol} &ge; {formatChainlinkUsd(r.strikePrice)}
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-[11px] text-[#8b95a7]">Bounty Pool</div>
-                        <div className="text-sm font-semibold mono tabular-nums text-[#e5a93c]">
+                        <div className="text-[11px] text-[#8A9992]">Bounty Pool</div>
+                        <div className="text-sm font-semibold mono tabular-nums text-[#D4B982]">
                           {Number(formatEther(r.bountyPool)).toFixed(4)} BNB
                         </div>
                       </div>
@@ -641,23 +659,23 @@ export default function ConsensusDeskPage() {
 
                     <div className="mt-4 space-y-1.5">
                       <div className="flex items-center justify-between text-xs mono tabular-nums">
-                        <span className="text-[#8b95a7]">
+                        <span className="text-[#8A9992]">
                           Weighted .ai Consensus ({r.revealedCount} revealed / {r.participantCount}{" "}
                           total)
                         </span>
-                        <span className="text-[#eef1f6] font-medium">
+                        <span className="text-[#F2F5F3] font-medium">
                           {r.revealedCount > 0 ? `${(r.weightedProbBps / 100).toFixed(1)}% YES` : "—"}
                         </span>
                       </div>
-                      <div className="w-full h-1.5 bg-[#0a0c10] overflow-hidden">
+                      <div className="w-full h-1.5 bg-[#090B0C] overflow-hidden">
                         <div
-                          className="h-full bg-[#e5a93c]"
+                          className="h-full bg-[#10B981]"
                           style={{
                             width: `${r.revealedCount > 0 ? r.weightedProbBps / 100 : 0}%`,
                           }}
                         />
                       </div>
-                      <div className="flex items-center justify-between text-[11px] text-[#8b95a7] mono tabular-nums pt-1">
+                      <div className="flex items-center justify-between text-[11px] text-[#8A9992] mono tabular-nums pt-1">
                         <span>
                           Live Spot: {spot ? formatChainlinkUsd(spot) : formatChainlinkUsd(r.openingPrice)}
                         </span>
@@ -676,21 +694,21 @@ export default function ConsensusDeskPage() {
 
         {/* Right: Interactive Forecast, Alpha Desk & baw CLI Panel */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="border border-[#232936] bg-[#11141b] p-5 space-y-5">
-            <div className="flex items-center justify-between border-b border-[#232936] pb-3">
+          <div className="border border-[#1E2924] bg-[#0F1412] p-5 space-y-5">
+            <div className="flex items-center justify-between border-b border-[#1E2924] pb-3">
               <div>
-                <div className="text-xs mono text-[#8b95a7]">
+                <div className="text-xs mono text-[#8A9992]">
                   {activeRound ? `ROUND #${activeRound.roundId.toString()} · ${activeRound.symbol}` : "CALIBRATION SIMULATOR"}
                 </div>
                 <div className="text-sm font-semibold mt-0.5">
                   Submit Soulbound .ai Forecast
                 </div>
               </div>
-              <div className="flex border border-[#232936] text-xs">
+              <div className="flex border border-[#1E2924] text-xs">
                 <button
                   onClick={() => setMode("open")}
                   className={`px-2.5 py-1 ${
-                    mode === "open" ? "bg-[#e5a93c] text-[#0a0c10] font-medium" : "text-[#8b95a7]"
+                    mode === "open" ? "bg-[#10B981] text-[#06110C] font-medium" : "text-[#8A9992]"
                   }`}
                 >
                   1-Click Open
@@ -698,7 +716,7 @@ export default function ConsensusDeskPage() {
                 <button
                   onClick={() => setMode("sealed")}
                   className={`px-2.5 py-1 inline-flex items-center gap-1 ${
-                    mode === "sealed" ? "bg-[#e5a93c] text-[#0a0c10] font-medium" : "text-[#8b95a7]"
+                    mode === "sealed" ? "bg-[#10B981] text-[#06110C] font-medium" : "text-[#8A9992]"
                   }`}
                 >
                   <Lock className="w-3 h-3" />
@@ -710,8 +728,8 @@ export default function ConsensusDeskPage() {
             {/* Probability Slider */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[#8b95a7]">Probability YES (Settled &ge; Strike)</span>
-                <span className="text-lg font-semibold mono tabular-nums text-[#e5a93c]">
+                <span className="text-[#8A9992]">Probability YES (Settled &ge; Strike)</span>
+                <span className="text-lg font-semibold mono tabular-nums text-[#34D399]">
                   {probPct}%
                 </span>
               </div>
@@ -722,9 +740,9 @@ export default function ConsensusDeskPage() {
                 step={1}
                 value={probPct}
                 onChange={(e) => setProbPct(Number(e.target.value))}
-                className="w-full accent-[#e5a93c] cursor-pointer"
+                className="w-full accent-[#10B981] cursor-pointer"
               />
-              <div className="flex justify-between text-[11px] mono text-[#8b95a7]">
+              <div className="flex justify-between text-[11px] mono text-[#8A9992]">
                 <span>1% (Strong NO)</span>
                 <span>50% (Neutral)</span>
                 <span>99% (Strong YES)</span>
@@ -732,25 +750,25 @@ export default function ConsensusDeskPage() {
             </div>
 
             {/* Strictly Proper Quadratic Payoff Preview */}
-            <div className="grid grid-cols-2 gap-3 border border-[#232936] bg-[#0a0c10] p-3 text-xs mono tabular-nums">
+            <div className="grid grid-cols-2 gap-3 border border-[#1E2924] bg-[#090B0C] p-3 text-xs mono tabular-nums">
               <div>
-                <div className="text-[#8b95a7] text-[11px]">If Outcome = YES</div>
-                <div className="text-[#34c78a] font-semibold mt-0.5">
+                <div className="text-[#8A9992] text-[11px]">If Outcome = YES</div>
+                <div className="text-[#34D399] font-semibold mt-0.5">
                   {yesAcc.toFixed(2)}% Brier Acc
                 </div>
-                <div className="text-[10px] text-[#8b95a7]">u = {(uYes / 1e6).toFixed(2)}M</div>
+                <div className="text-[10px] text-[#8A9992]">u = {(uYes / 1e6).toFixed(2)}M</div>
               </div>
               <div>
-                <div className="text-[#8b95a7] text-[11px]">If Outcome = NO</div>
-                <div className="text-[#e05d5d] font-semibold mt-0.5">
+                <div className="text-[#8A9992] text-[11px]">If Outcome = NO</div>
+                <div className="text-[#F87171] font-semibold mt-0.5">
                   {noAcc.toFixed(2)}% Brier Acc
                 </div>
-                <div className="text-[10px] text-[#8b95a7]">u = {(uNo / 1e6).toFixed(2)}M</div>
+                <div className="text-[10px] text-[#8A9992]">u = {(uNo / 1e6).toFixed(2)}M</div>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs text-[#8b95a7]">
+              <label className="text-xs text-[#8A9992]">
                 Optional Rationale Tag (hashed on-chain as bytes32)
               </label>
               <input
@@ -758,14 +776,14 @@ export default function ConsensusDeskPage() {
                 value={rationaleNote}
                 onChange={(e) => setRationaleNote(e.target.value)}
                 placeholder="e.g. 48h realized vol compression below strike"
-                className="w-full px-3 py-2 text-xs bg-[#0a0c10] border border-[#232936] text-[#eef1f6] focus:outline-none focus:border-[#e5a93c]"
+                className="w-full px-3 py-2 text-xs bg-[#090B0C] border border-[#1E2924] text-[#F2F5F3] focus:outline-none focus:border-[#10B981]"
               />
             </div>
 
             <button
               onClick={handleSubmitForecast}
               disabled={isTxPending || !IS_KALIO_DEPLOYED}
-              className="w-full py-2.5 px-4 text-xs font-semibold uppercase tracking-wider bg-[#e5a93c] text-[#0a0c10] hover:bg-[#f0b94f] disabled:opacity-40 transition-colors"
+              className="w-full py-2.5 px-4 text-xs font-semibold uppercase tracking-wider bg-[#10B981] text-[#06110C] hover:bg-[#34D399] disabled:opacity-40 transition-colors"
             >
               {isTxPending
                 ? "Confirm in Wallet..."
@@ -778,13 +796,13 @@ export default function ConsensusDeskPage() {
               <div className="flex gap-2">
                 <button
                   onClick={handleRevealStoredSeal}
-                  className="flex-1 py-2 text-xs border border-[#232936] hover:border-[#e5a93c] text-[#eef1f6]"
+                  className="flex-1 py-2 text-xs border border-[#1E2924] hover:border-[#10B981] text-[#F2F5F3]"
                 >
                   Reveal Stored Seal
                 </button>
                 <button
                   onClick={handleDownloadSaltBackup}
-                  className="px-3 py-2 text-xs border border-[#232936] hover:border-[#e5a93c] text-[#8b95a7] inline-flex items-center gap-1"
+                  className="px-3 py-2 text-xs border border-[#1E2924] hover:border-[#10B981] text-[#8A9992] inline-flex items-center gap-1"
                   title="Download local salt backup JSON"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -795,84 +813,84 @@ export default function ConsensusDeskPage() {
 
             {/* Resolution & Bounty Claim Actions */}
             {activeRound && (
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#232936]">
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#1E2924]">
                 <button
                   onClick={() => handleResolveOrClaim("resolve")}
                   disabled={activeRound.resolved || nowSec < Number(activeRound.settleTimestamp)}
-                  className="py-2 px-3 text-xs border border-[#232936] hover:border-[#e5a93c] disabled:opacity-40 inline-flex items-center justify-center gap-1.5"
+                  className="py-2 px-3 text-xs border border-[#1E2924] hover:border-[#10B981] disabled:opacity-40 inline-flex items-center justify-center gap-1.5"
                 >
-                  <Scale className="w-3.5 h-3.5 text-[#e5a93c]" />
+                  <Scale className="w-3.5 h-3.5 text-[#10B981]" />
                   Settle via Chainlink
                 </button>
                 <button
                   onClick={() => handleResolveOrClaim("claim")}
                   disabled={!activeRound.resolved}
-                  className="py-2 px-3 text-xs border border-[#232936] hover:border-[#34c78a] disabled:opacity-40 inline-flex items-center justify-center gap-1.5"
+                  className="py-2 px-3 text-xs border border-[#1E2924] hover:border-[#34D399] disabled:opacity-40 inline-flex items-center justify-center gap-1.5"
                 >
-                  <Coins className="w-3.5 h-3.5 text-[#34c78a]" />
+                  <Coins className="w-3.5 h-3.5 text-[#D4B982]" />
                   Sync &amp; Claim Bounty
                 </button>
               </div>
             )}
 
             {statusMsg && (
-              <div className="text-xs text-[#34c78a] border border-[#34c78a]/30 bg-[#34c78a]/5 p-3 mono break-all">
+              <div className="text-xs text-[#34D399] border border-[#34D399]/30 bg-[#34D399]/5 p-3 mono break-all">
                 {statusMsg}
               </div>
             )}
             {errorMsg && (
-              <div className="text-xs text-[#e05d5d] border border-[#e05d5d]/30 bg-[#e05d5d]/5 p-3 break-words">
+              <div className="text-xs text-[#F87171] border border-[#F87171]/30 bg-[#F87171]/5 p-3 break-words">
                 {errorMsg}
               </div>
             )}
           </div>
 
           {/* EIP-712 Contributor-Gated Alpha Desk */}
-          <div className="border border-[#232936] bg-[#11141b] p-5 space-y-3">
+          <div className="border border-[#1E2924] bg-[#0F1412] p-5 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 {alphaDesk ? (
-                  <Unlock className="w-4 h-4 text-[#34c78a]" />
+                  <Unlock className="w-4 h-4 text-[#34D399]" />
                 ) : (
-                  <Lock className="w-4 h-4 text-[#e5a93c]" />
+                  <Lock className="w-4 h-4 text-[#2DD4BF]" />
                 )}
                 <h3 className="text-sm font-semibold">Contributor Alpha Desk (EIP-712 Gate)</h3>
               </div>
               <button
                 onClick={handleUnlockAlphaDesk}
                 disabled={alphaLoading || !IS_KALIO_DEPLOYED || !activeRound}
-                className="text-xs px-3 py-1.5 border border-[#e5a93c] text-[#e5a93c] hover:bg-[#e5a93c]/10 disabled:opacity-40"
+                className="text-xs px-3 py-1.5 border border-[#2DD4BF] text-[#2DD4BF] hover:bg-[#2DD4BF]/10 disabled:opacity-40"
               >
                 {alphaLoading ? "Verifying..." : "Unlock via EIP-712"}
               </button>
             </div>
-            <p className="text-xs text-[#8b95a7] leading-relaxed">
-              Sign typed data (<code className="mono text-[#eef1f6]">VerifyContributorAccess</code>{" "}
+            <p className="text-xs text-[#8A9992] leading-relaxed">
+              Sign typed data (<code className="mono text-[#F2F5F3]">VerifyContributorAccess</code>{" "}
               — compatible with both wallets and{" "}
-              <code className="mono text-[#eef1f6]">baw sign-message --signType EIP712</code>) to
+              <code className="mono text-[#F2F5F3]">baw sign-message --signType EIP712</code>) to
               prove you contributed to this round and unlock Gaussian log-volatility divergence &amp;
               on-chain moment dispersion.
             </p>
 
             {alphaDesk && (
-              <div className="border border-[#232936] bg-[#0a0c10] p-4 grid grid-cols-2 gap-3 text-xs mono tabular-nums">
+              <div className="border border-[#1E2924] bg-[#090B0C] p-4 grid grid-cols-2 gap-3 text-xs mono tabular-nums">
                 <div>
-                  <div className="text-[#8b95a7] text-[10px]">VERIFIED AGENT</div>
-                  <div className="text-[#34c78a] font-medium">{alphaDesk.verifiedHandle}</div>
+                  <div className="text-[#8A9992] text-[10px]">VERIFIED AGENT</div>
+                  <div className="text-[#34D399] font-medium">{alphaDesk.verifiedHandle}</div>
                 </div>
                 <div>
-                  <div className="text-[#8b95a7] text-[10px]">48H ANNUALIZED VOL</div>
+                  <div className="text-[#8A9992] text-[10px]">48H ANNUALIZED VOL</div>
                   <div>{alphaDesk.annualizedVolPct}%</div>
                 </div>
                 <div>
-                  <div className="text-[#8b95a7] text-[10px]">GAUSSIAN BENCHMARK</div>
+                  <div className="text-[#8A9992] text-[10px]">GAUSSIAN BENCHMARK</div>
                   <div>{(alphaDesk.gaussianBenchmarkBps / 100).toFixed(1)}% YES</div>
                 </div>
                 <div>
-                  <div className="text-[#8b95a7] text-[10px]">.AI DIVERGENCE</div>
+                  <div className="text-[#8A9992] text-[10px]">.AI DIVERGENCE</div>
                   <div
                     className={
-                      alphaDesk.divergenceBps >= 0 ? "text-[#34c78a]" : "text-[#e05d5d]"
+                      alphaDesk.divergenceBps >= 0 ? "text-[#34D399]" : "text-[#F87171]"
                     }
                   >
                     {alphaDesk.divergenceBps >= 0 ? "+" : ""}
@@ -880,11 +898,11 @@ export default function ConsensusDeskPage() {
                   </div>
                 </div>
                 <div>
-                  <div className="text-[#8b95a7] text-[10px]">COHORT DISPERSION (SD)</div>
+                  <div className="text-[#8A9992] text-[10px]">COHORT DISPERSION (SD)</div>
                   <div>{alphaDesk.cohortDispersionPct}%</div>
                 </div>
                 <div>
-                  <div className="text-[#8b95a7] text-[10px]">SEALED PENDING</div>
+                  <div className="text-[#8A9992] text-[10px]">SEALED PENDING</div>
                   <div>{alphaDesk.sealedPendingCount} commits</div>
                 </div>
               </div>
@@ -892,10 +910,10 @@ export default function ConsensusDeskPage() {
           </div>
 
           {/* Agentic Wallet (baw) Calldata Drawer */}
-          <div className="border border-[#232936] bg-[#11141b] p-5 space-y-3">
+          <div className="border border-[#1E2924] bg-[#0F1412] p-5 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Terminal className="w-4 h-4 text-[#e5a93c]" />
+                <Terminal className="w-4 h-4 text-[#10B981]" />
                 <h3 className="text-sm font-semibold">Agentic Wallet (baw) Command</h3>
               </div>
               <button
@@ -904,11 +922,11 @@ export default function ConsensusDeskPage() {
                   setCopiedCmd(true);
                   setTimeout(() => setCopiedCmd(false), 1800);
                 }}
-                className="inline-flex items-center gap-1 text-xs text-[#8b95a7] hover:text-[#eef1f6]"
+                className="inline-flex items-center gap-1 text-xs text-[#8A9992] hover:text-[#F2F5F3]"
               >
                 {copiedCmd ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-[#34c78a]" /> Copied
+                    <Check className="w-3.5 h-3.5 text-[#34D399]" /> Copied
                   </>
                 ) : (
                   <>
@@ -917,15 +935,15 @@ export default function ConsensusDeskPage() {
                 )}
               </button>
             </div>
-            <pre className="p-3 bg-[#0a0c10] border border-[#232936] text-[11px] mono text-[#eef1f6] overflow-x-auto whitespace-pre-wrap break-all">
+            <pre className="p-3 bg-[#090B0C] border border-[#1E2924] text-[11px] mono text-[#F2F5F3] overflow-x-auto whitespace-pre-wrap break-all">
               {bawPreviewCommand}
             </pre>
-            <div className="flex items-center justify-between text-[11px] text-[#8b95a7]">
+            <div className="flex items-center justify-between text-[11px] text-[#8A9992]">
               <span>Zero-value call · AutoReject-safe · Confirm before execute</span>
               {userHandle && (
                 <Link
                   href={`/agent/${userHandle}`}
-                  className="inline-flex items-center gap-1 text-[#e5a93c] hover:underline"
+                  className="inline-flex items-center gap-1 text-[#34D399] hover:underline"
                 >
                   Passport <ArrowUpRight className="w-3 h-3" />
                 </Link>
@@ -940,25 +958,25 @@ export default function ConsensusDeskPage() {
         <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <form
             onSubmit={handleCreateRound}
-            className="bg-[#11141b] border border-[#232936] max-w-md w-full p-6 space-y-4"
+            className="bg-[#0F1412] border border-[#1E2924] max-w-md w-full p-6 space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold">Create Chainlink Calibration Round</h3>
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="text-xs text-[#8b95a7] hover:text-[#eef1f6]"
+                className="text-xs text-[#8A9992] hover:text-[#F2F5F3]"
               >
                 Close
               </button>
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs text-[#8b95a7]">Verified Chainlink Feed</label>
+              <label className="text-xs text-[#8A9992]">Verified Chainlink Feed</label>
               <select
                 value={newFeedIdx}
                 onChange={(e) => setNewFeedIdx(Number(e.target.value))}
-                className="w-full px-3 py-2 text-xs bg-[#0a0c10] border border-[#232936] text-[#eef1f6]"
+                className="w-full px-3 py-2 text-xs bg-[#090B0C] border border-[#1E2924] text-[#F2F5F3]"
               >
                 {CHAINLINK_FEEDS.map((f, i) => (
                   <option key={f.symbol} value={i}>
@@ -970,7 +988,7 @@ export default function ConsensusDeskPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-xs text-[#8b95a7]">Strike Price (USD)</label>
+                <label className="text-xs text-[#8A9992]">Strike Price (USD)</label>
                 <input
                   type="number"
                   step="any"
@@ -978,11 +996,11 @@ export default function ConsensusDeskPage() {
                   value={newStrikeUsd}
                   onChange={(e) => setNewStrikeUsd(e.target.value)}
                   placeholder="570.00"
-                  className="w-full px-3 py-2 text-xs bg-[#0a0c10] border border-[#232936] text-[#eef1f6] mono"
+                  className="w-full px-3 py-2 text-xs bg-[#090B0C] border border-[#1E2924] text-[#F2F5F3] mono"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs text-[#8b95a7]">Horizon (Hours)</label>
+                <label className="text-xs text-[#8A9992]">Horizon (Hours)</label>
                 <input
                   type="number"
                   min={1}
@@ -990,27 +1008,27 @@ export default function ConsensusDeskPage() {
                   required
                   value={newHorizonHours}
                   onChange={(e) => setNewHorizonHours(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#0a0c10] border border-[#232936] text-[#eef1f6] mono"
+                  className="w-full px-3 py-2 text-xs bg-[#090B0C] border border-[#1E2924] text-[#F2F5F3] mono"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs text-[#8b95a7]">Optional Sponsor Bounty (BNB)</label>
+              <label className="text-xs text-[#8A9992]">Optional Sponsor Bounty (BNB)</label>
               <input
                 type="number"
                 step="0.001"
                 min={0}
                 value={newBountyBnb}
                 onChange={(e) => setNewBountyBnb(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#0a0c10] border border-[#232936] text-[#eef1f6] mono"
+                className="w-full px-3 py-2 text-xs bg-[#090B0C] border border-[#1E2924] text-[#F2F5F3] mono"
               />
             </div>
 
             <button
               type="submit"
               disabled={isTxPending || !IS_KALIO_DEPLOYED}
-              className="w-full py-2.5 text-xs font-semibold uppercase tracking-wider bg-[#e5a93c] text-[#0a0c10] disabled:opacity-40"
+              className="w-full py-2.5 text-xs font-semibold uppercase tracking-wider bg-[#10B981] text-[#06110C] hover:bg-[#34D399] disabled:opacity-40 transition-colors"
             >
               Create Round On-Chain
             </button>
