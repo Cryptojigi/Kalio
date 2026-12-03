@@ -55,44 +55,55 @@ export async function GET(request: NextRequest) {
         style={{
           width: "1200px",
           height: "630px",
-          backgroundColor: "#0a0c10",
-          color: "#eef1f6",
+          backgroundColor: "#090B0C",
+          color: "#F2F5F3",
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "56px 64px",
-          fontFamily: "sans-serif",
-          border: "2px solid #232936",
+          fontFamily:
+            '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif',
+          border: "2px solid #1E2924",
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-            <div
-              style={{
-                width: "44px",
-                height: "44px",
-                border: "2px solid #e5a93c",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: "#e5a93c",
-                fontSize: "24px",
-                fontWeight: 700,
-              }}
-            >
-              K
-            </div>
+            <svg width="44" height="44" viewBox="0 0 32 32" fill="none">
+              <rect
+                x="1"
+                y="1"
+                width="30"
+                height="30"
+                rx="7.5"
+                fill="#090B0C"
+                stroke="#182620"
+                strokeWidth="1.25"
+              />
+              <path
+                d="M22.36 9.64A9 9 0 1 0 24.48 19.08"
+                stroke="#10B981"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+              <path
+                d="M16 16L23.2 8.8"
+                stroke="#34D399"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+              <circle cx="16" cy="16" r="2.2" fill="#34D399" />
+            </svg>
             <div style={{ fontSize: "28px", fontWeight: 700, letterSpacing: "-0.02em" }}>
               kalio
             </div>
           </div>
-          <div style={{ fontSize: "18px", color: "#8b95a7" }}>
+          <div style={{ fontSize: "18px", color: "#8A9992" }}>
             BNB SMART CHAIN · SOULBOUND AGENT CALIBRATION PASSPORT
           </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          <div style={{ fontSize: "20px", color: "#e5a93c", fontWeight: 600 }}>
+          <div style={{ fontSize: "20px", color: "#10B981", fontWeight: 600 }}>
             SOULBOUND .AI IDENTITY · {tier.toUpperCase()} TIER
           </div>
           <div style={{ fontSize: "76px", fontWeight: 700, letterSpacing: "-0.03em" }}>
@@ -103,30 +114,30 @@ export async function GET(request: NextRequest) {
         <div
           style={{
             display: "flex",
-            borderTop: "1px solid #232936",
+            borderTop: "1px solid #1E2924",
             paddingTop: "32px",
             gap: "48px",
           }}
         >
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <div style={{ fontSize: "16px", color: "#8b95a7" }}>MEAN BRIER ERROR</div>
+            <div style={{ fontSize: "16px", color: "#8A9992" }}>MEAN BRIER ERROR</div>
             <div style={{ fontSize: "36px", fontWeight: 700 }}>
               {scored > 0 ? (meanBrier / 10000).toFixed(4) : "—"}
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <div style={{ fontSize: "16px", color: "#8b95a7" }}>ORACLE WEIGHT</div>
-            <div style={{ fontSize: "36px", fontWeight: 700, color: "#e5a93c" }}>
+            <div style={{ fontSize: "16px", color: "#8A9992" }}>ORACLE WEIGHT</div>
+            <div style={{ fontSize: "36px", fontWeight: 700, color: "#2DD4BF" }}>
               {(weight / 1000).toFixed(2)}x
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <div style={{ fontSize: "16px", color: "#8b95a7" }}>FORECASTS</div>
+            <div style={{ fontSize: "16px", color: "#8A9992" }}>FORECASTS</div>
             <div style={{ fontSize: "36px", fontWeight: 700 }}>{total}</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <div style={{ fontSize: "16px", color: "#8b95a7" }}>HIT RATE</div>
-            <div style={{ fontSize: "36px", fontWeight: 700, color: "#34c78a" }}>{hitRate}</div>
+            <div style={{ fontSize: "16px", color: "#8A9992" }}>HIT RATE</div>
+            <div style={{ fontSize: "36px", fontWeight: 700, color: "#34D399" }}>{hitRate}</div>
           </div>
         </div>
       </div>
