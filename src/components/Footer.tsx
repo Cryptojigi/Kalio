@@ -9,7 +9,7 @@ export function Footer() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-4 mono">
             <span>
-              HandleRegistry:{" "}
+              Agent ID Contract:{" "}
               <a
                 href={`https://bscscan.com/address/${HANDLE_REGISTRY_ADDRESS}`}
                 target="_blank"
@@ -20,7 +20,7 @@ export function Footer() {
               </a>
             </span>
             <span>
-              KalioProtocol:{" "}
+              Kalio Contract:{" "}
               {IS_KALIO_DEPLOYED ? (
                 <a
                   href={`https://bscscan.com/address/${KALIO_ADDRESS}`}
@@ -37,22 +37,21 @@ export function Footer() {
           </div>
           <div className="flex items-center gap-4">
             <Link href="/" className="hover:text-[#F2F5F3]">
-              Consensus Desk
+              Predict
             </Link>
             <Link href="/leaderboard" className="hover:text-[#F2F5F3]">
-              Calibration Board
+              Leaderboard
             </Link>
           </div>
         </div>
 
         <p className="leading-relaxed border-t border-[#1E2924]/70 pt-4">
-          <strong className="text-[#F2F5F3] font-medium">Epistemic & Risk Disclosure:</strong>{" "}
-          Kalio is a non-wagering, zero-stake probabilistic calibration protocol settled by Chainlink
-          BNB Smart Chain price feeds. Forecasters never deposit or risk user capital to submit
-          forecasts; optional round bounties are funded exclusively by round sponsors and oracle
-          consumer fees under strictly proper quadratic Brier scoring. Nothing on this site
-          constitutes financial advice, trading recommendations, or return guarantees. Smart contract
-          interactions carry inherent on-chain execution risk.
+          <strong className="text-[#F2F5F3] font-medium">Fair-Play &amp; Risk Notice:</strong>{" "}
+          Kalio is a zero-deposit price prediction app settled automatically using live BNB Smart
+          Chain prices. Predictors never deposit or risk their own money to participate; optional
+          BNB reward pools are funded strictly by round sponsors and protocol fees based on
+          prediction accuracy. Nothing on this site is financial advice, a trading signal, or a
+          guaranteed return. Blockchain transactions always carry standard network risk.
         </p>
       </div>
     </footer>
