@@ -11,7 +11,7 @@ import {
   useSwitchChain,
   useWriteContract,
 } from "wagmi";
-import { useAppKitAccount } from "@reown/appkit/react";
+import { useAppKit, useAppKitAccount } from "@reown/appkit/react";
 import {
   encodeAbiParameters,
   encodeFunctionData,
@@ -33,6 +33,11 @@ import {
   Scale,
   ArrowUpRight,
   Download,
+  ChevronDown,
+  ChevronUp,
+  Wallet,
+  Sparkles,
+  X,
 } from "lucide-react";
 import {
   AGGREGATOR_V3_ABI,
@@ -46,7 +51,13 @@ import {
   KALIO_ABI,
   KALIO_ADDRESS,
 } from "@/lib/contracts";
-import { brierAccuracyPct, formatChainlinkUsd, quadraticScore } from "@/lib/brier";
+import {
+  baseAssetName,
+  brierAccuracyPct,
+  confidenceLabel,
+  formatChainlinkUsd,
+} from "@/lib/brier";
+import { PriceTickerOdometer } from "@/components/PriceTickerOdometer";
 
 interface RoundSummaryData {
   roundId: bigint;
@@ -96,6 +107,16 @@ interface StoredSeal {
   commitment: Hex;
 }
 
+const CONFIDENCE_PRESETS = [
+  { value: 15, label: "No" },
+  { value: 35, label: "Doubt" },
+  { value: 50, label: "Even" },
+  { value: 70, label: "Likely" },
+  { value: 90, label: "Yes" },
+];
+
+const QUICK_HORIZONS = [1, 6, 24, 72, 168];
+
 function randomBytes32(): Hex {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
@@ -115,9 +136,10 @@ function formatCountdown(targetSec: number, nowSec: number): string {
   return `${m}m`;
 }
 
-export default function ConsensusDeskPage() {
+export default function PredictPage() {
   const { address: wagmiAddress, isConnected: wagmiConnected } = useAccount();
   const { address: appKitAddress, isConnected: appKitConnected } = useAppKitAccount();
+  const { open: openWalletModal } = useAppKit();
   const address = (wagmiAddress || appKitAddress) as Address | undefined;
   const isConnected = Boolean((wagmiConnected || appKitConnected) && address);
   const chainId = useChainId();
@@ -131,26 +153,40 @@ export default function ConsensusDeskPage() {
     }
   }
 
-  const [selectedRoundId, setSelectedRoundId] = useState<number>(0);
+  const [selectedRoundId, setSelectedRoundId] = useState<number | null>(null);
+  const [coinFilter, setCoinFilter] = useState<string>("ALL");
+  const [statusFilter, setStatusFilter] = useState<"all" | "open" | "ended">("all");
   const [mode, setMode] = useState<"open" | "sealed">("open");
   const [probPct, setProbPct] = useState<number>(65);
   const [rationaleNote, setRationaleNote] = useState<string>("");
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedCmd, setCopiedCmd] = useState<boolean>(false);
+  const [showProTools, setShowProTools] = useState<boolean>(false);
+  const [showHowItWorks, setShowHowItWorks] = useState<boolean>(false);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
+  const [showClaimModal, setShowClaimModal] = useState<boolean>(false);
 
-  // Alpha desk state
+  // Pro comparison state
   const [alphaDesk, setAlphaDesk] = useState<AlphaDeskResponse | null>(null);
   const [alphaLoading, setAlphaLoading] = useState<boolean>(false);
 
-  // Create round modal state
+  // Create question modal state
   const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
   const [newFeedIdx, setNewFeedIdx] = useState<number>(0);
   const [newStrikeUsd, setNewStrikeUsd] = useState<string>("");
   const [newHorizonHours, setNewHorizonHours] = useState<string>("24");
   const [newBountyBnb, setNewBountyBnb] = useState<string>("0");
 
-  // Live Chainlink BSC Mainnet spot prices (works even before Kalio deploy)
+  // Lock background scroll while mobile prediction sheet is open
+  useEffect(() => {
+    document.body.style.overflow = mobileSheetOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileSheetOpen]);
+
+  // Live Chainlink BSC Mainnet spot prices
   const { data: feedResults } = useReadContracts({
     contracts: CHAINLINK_FEEDS.map((f) => ({
       address: f.address,
@@ -173,7 +209,7 @@ export default function ConsensusDeskPage() {
     return map;
   }, [feedResults]);
 
-  // Connected user's Soulbound .ai handle
+  // Connected user's .ai name
   const { data: userHandleRaw } = useReadContract({
     address: HANDLE_REGISTRY_ADDRESS,
     abi: HANDLE_REGISTRY_ABI,
@@ -188,7 +224,7 @@ export default function ConsensusDeskPage() {
       ? userHandleRaw
       : null;
 
-  // Protocol global counters
+  // Protocol counters
   const { data: roundCountRaw, refetch: refetchRounds } = useReadContract({
     address: KALIO_ADDRESS,
     abi: KALIO_ABI,
@@ -245,8 +281,44 @@ export default function ConsensusDeskPage() {
     return list;
   }, [roundSummariesRaw]);
 
+  const [nowSec, setNowSec] = useState<number>(() => Math.floor(Date.now() / 1000));
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setNowSec(Math.floor(Date.now() / 1000));
+    }, 15_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const filteredRounds = useMemo(() => {
+    return rounds.filter((r) => {
+      const coin = baseAssetName(r.symbol);
+      if (coinFilter !== "ALL" && coin !== coinFilter) return false;
+      const isOpen = !r.resolved && nowSec < Number(r.lockTimestamp);
+      if (statusFilter === "open" && !isOpen) return false;
+      if (statusFilter === "ended" && isOpen) return false;
+      return true;
+    });
+  }, [rounds, coinFilter, statusFilter, nowSec]);
+
+  const defaultRound = useMemo(() => {
+    const firstOpenFiltered = filteredRounds.find(
+      (r) => !r.resolved && nowSec < Number(r.lockTimestamp)
+    );
+    if (firstOpenFiltered) return firstOpenFiltered;
+    if (filteredRounds[0]) return filteredRounds[0];
+    const firstOpenAny = rounds.find(
+      (r) => !r.resolved && nowSec < Number(r.lockTimestamp)
+    );
+    return firstOpenAny ?? rounds[0] ?? null;
+  }, [filteredRounds, rounds, nowSec]);
+
   const activeRound =
-    rounds.find((r) => Number(r.roundId) === selectedRoundId) ?? rounds[0] ?? null;
+    selectedRoundId !== null
+      ? filteredRounds.find((r) => Number(r.roundId) === selectedRoundId) ??
+        rounds.find((r) => Number(r.roundId) === selectedRoundId) ??
+        defaultRound
+      : defaultRound;
 
   const probBps = Math.max(100, Math.min(9900, Math.round(probPct * 100)));
   const rationaleHash: Hex = useMemo(() => {
@@ -269,28 +341,27 @@ export default function ConsensusDeskPage() {
     return `baw contract-call preview --binanceChainId 56 --from ${fromAddr} --to ${toAddr} --value 0 --inputData ${calldata} --json`;
   }, [activeRound, probBps, rationaleHash, address]);
 
-  const [nowSec, setNowSec] = useState<number>(() => Math.floor(Date.now() / 1000));
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      setNowSec(Math.floor(Date.now() / 1000));
-    }, 15_000);
-    return () => clearInterval(id);
-  }, []);
-
   async function handleSubmitForecast() {
     setErrorMsg(null);
     setStatusMsg(null);
     if (!IS_KALIO_DEPLOYED) {
-      setErrorMsg("KalioProtocol is not deployed to NEXT_PUBLIC_KALIO_ADDRESS yet.");
+      setErrorMsg("Kalio contract is not configured yet.");
       return;
     }
     if (!isConnected || !address) {
-      setErrorMsg("Connect your BSC wallet first.");
+      openWalletModal();
+      return;
+    }
+    if (wagmiConnected && chainId !== BSC_CHAIN_ID) {
+      try {
+        await ensureBscChain();
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : "Could not switch to BNB Smart Chain");
+      }
       return;
     }
     if (!userHandle) {
-      setErrorMsg("This wallet does not hold a Soulbound .ai Agent ID on BNB Smart Chain.");
+      setShowClaimModal(true);
       return;
     }
     if (!activeRound) return;
@@ -305,7 +376,7 @@ export default function ConsensusDeskPage() {
           args: [activeRound.roundId, probBps, rationaleHash],
           chainId: BSC_CHAIN_ID,
         });
-        setStatusMsg(`Open forecast submitted (${probPct}% YES). Tx: ${hash.slice(0, 12)}...`);
+        setStatusMsg(`Prediction locked in (${probPct}% YES). Receipt: ${hash.slice(0, 12)}...`);
       } else {
         const salt = randomBytes32();
         const tokenId = BigInt(keccak256(toBytes(userHandle)));
@@ -343,12 +414,12 @@ export default function ConsensusDeskPage() {
           JSON.stringify(seal)
         );
         setStatusMsg(
-          `Sealed commitment recorded on-chain (Tx: ${hash.slice(0, 12)}...). Salt saved locally — export a backup before closing!`
+          `Hidden prediction saved on-chain (Tx: ${hash.slice(0, 12)}...). Your reveal key is saved in this browser — click "Backup Key" to keep a copy.`
         );
       }
       await Promise.all([refetchRounds(), refetchSummaries()]);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Transaction rejected");
+      setErrorMsg(err instanceof Error ? err.message : "Transaction cancelled");
     }
   }
 
@@ -358,7 +429,7 @@ export default function ConsensusDeskPage() {
     if (!activeRound || !userHandle) return;
     const raw = localStorage.getItem(`kalio_seal_${activeRound.roundId}_${userHandle}`);
     if (!raw) {
-      setErrorMsg("No locally stored salt found for this round and handle.");
+      setErrorMsg("No hidden prediction key found in this browser for this question.");
       return;
     }
     try {
@@ -371,7 +442,7 @@ export default function ConsensusDeskPage() {
         args: [BigInt(seal.roundId), seal.probBps, seal.salt, seal.rationaleHash],
         chainId: BSC_CHAIN_ID,
       });
-      setStatusMsg(`Sealed forecast revealed on-chain. Tx: ${hash.slice(0, 12)}...`);
+      setStatusMsg(`Hidden prediction revealed! Receipt: ${hash.slice(0, 12)}...`);
       await refetchSummaries();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Reveal failed");
@@ -381,12 +452,15 @@ export default function ConsensusDeskPage() {
   function handleDownloadSaltBackup() {
     if (!activeRound || !userHandle) return;
     const raw = localStorage.getItem(`kalio_seal_${activeRound.roundId}_${userHandle}`);
-    if (!raw) return;
+    if (!raw) {
+      setErrorMsg("No saved hidden prediction found for this question.");
+      return;
+    }
     const blob = new Blob([raw], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `kalio-seal-round-${activeRound.roundId}-${userHandle}.json`;
+    a.download = `kalio-backup-question-${activeRound.roundId}-${userHandle}.json`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -406,8 +480,8 @@ export default function ConsensusDeskPage() {
       });
       setStatusMsg(
         action === "resolve"
-          ? `Round #${activeRound.roundId} settled via Chainlink. Tx: ${hash.slice(0, 12)}...`
-          : `Brier score synced & bounty claimed for Round #${activeRound.roundId}. Tx: ${hash.slice(0, 12)}...`
+          ? `Question #${activeRound.roundId} settled using the live price! Receipt: ${hash.slice(0, 12)}...`
+          : `Accuracy score updated & BNB reward claimed for Question #${activeRound.roundId}. Receipt: ${hash.slice(0, 12)}...`
       );
       await refetchSummaries();
     } catch (err) {
@@ -419,7 +493,7 @@ export default function ConsensusDeskPage() {
     setErrorMsg(null);
     setAlphaDesk(null);
     if (!activeRound || !address) {
-      setErrorMsg("Connect your .ai wallet first to sign EIP-712 contributor proof.");
+      setErrorMsg("Connect your .ai wallet first to verify ownership.");
       return;
     }
     setAlphaLoading(true);
@@ -447,12 +521,14 @@ export default function ConsensusDeskPage() {
       });
       const json = (await res.json()) as AlphaDeskResponse & { error?: string };
       if (!res.ok) {
-        setErrorMsg(json.error || "Alpha Desk access denied");
+        setErrorMsg(
+          json.error || "Please submit a prediction on this question first to unlock stats."
+        );
       } else {
         setAlphaDesk(json);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "EIP-712 signature rejected");
+      setErrorMsg(err instanceof Error ? err.message : "Wallet signature cancelled");
     } finally {
       setAlphaLoading(false);
     }
@@ -463,7 +539,7 @@ export default function ConsensusDeskPage() {
     setErrorMsg(null);
     setStatusMsg(null);
     if (!IS_KALIO_DEPLOYED) {
-      setErrorMsg("Deploy KalioProtocol first and configure NEXT_PUBLIC_KALIO_ADDRESS.");
+      setErrorMsg("Kalio contract is not configured yet.");
       return;
     }
     try {
@@ -484,144 +560,670 @@ export default function ConsensusDeskPage() {
         value,
         chainId: BSC_CHAIN_ID,
       });
-      setStatusMsg(`Created ${feed.symbol} round. Tx: ${hash.slice(0, 12)}...`);
+      setStatusMsg(
+        `New ${baseAssetName(feed.symbol)} question created! Receipt: ${hash.slice(0, 12)}...`
+      );
       setShowCreateModal(false);
       await Promise.all([refetchRounds(), refetchSummaries()]);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Round creation failed");
+      setErrorMsg(err instanceof Error ? err.message : "Could not create question");
     }
+  }
+
+  function applyQuickStrikeOffset(pctDelta: number) {
+    const feed = CHAINLINK_FEEDS[newFeedIdx];
+    const spotRaw = livePrices[feed.symbol]?.answer;
+    if (!spotRaw) return;
+    const spotNum = Number(spotRaw) / 10 ** feed.decimals;
+    const adjusted = spotNum * (1 + pctDelta / 100);
+    setNewStrikeUsd(adjusted >= 100 ? adjusted.toFixed(2) : adjusted.toFixed(4));
   }
 
   const yesAcc = brierAccuracyPct(probBps, true);
   const noAcc = brierAccuracyPct(probBps, false);
-  const uYes = quadraticScore(probBps, true);
-  const uNo = quadraticScore(probBps, false);
+  const wrongNetwork = isConnected && wagmiConnected && chainId !== BSC_CHAIN_ID;
+  const activeAsset = activeRound ? baseAssetName(activeRound.symbol) : null;
+  const activeSettleReady =
+    Boolean(activeRound) &&
+    !activeRound?.resolved &&
+    nowSec >= Number(activeRound?.settleTimestamp ?? 0n);
 
-  return (
-    <div className="space-y-8">
-      {/* Live Chainlink BSC Mainnet Price Strip */}
-      <section className="border border-[#1E2924] bg-[#0F1412] px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="text-xs text-[#8A9992] uppercase tracking-wider mono">
-            BSC Mainnet Chainlink Feeds
+  const primaryBtnLabel = (() => {
+    if (!isConnected) return "Connect Wallet to Predict";
+    if (wrongNetwork) return "Switch to BNB Smart Chain";
+    if (!userHandle) return "Get Free .ai Name to Predict";
+    if (isTxPending) return "Waiting for Wallet Approval...";
+    if (mode === "open") return `Lock In ${probPct}% YES (Free · 0 BNB)`;
+    return `Lock In Hidden ${probPct}% Prediction (Free · 0 BNB)`;
+  })();
+
+  const renderPredictionControls = (isMobileSheet: boolean) => (
+    <div className="space-y-4">
+      <div className={isMobileSheet ? "space-y-4" : "border border-[#1E2924] bg-[#0F1412] p-5 space-y-5"}>
+        <div className="flex items-start justify-between gap-3 border-b border-[#1E2924] pb-3.5">
+          <div className="min-w-0">
+            <div className="text-[11px] uppercase tracking-wider text-[#10B981] font-semibold">
+              Step 2 · Make Your Call
+            </div>
+            <div className="text-base font-semibold text-[#F2F5F3] mt-0.5 break-words">
+              {activeRound && activeAsset
+                ? `Will ${activeAsset} reach ${formatChainlinkUsd(activeRound.strikePrice)}?`
+                : "Pick a Question"}
+            </div>
+            {activeRound && (
+              <div className="text-xs text-[#8A9992] mt-1 tabular-nums">
+                Question #{activeRound.roundId.toString()} · Current price:{" "}
+                <span className="text-[#F2F5F3]">
+                  {formatChainlinkUsd(
+                    livePrices[activeRound.symbol]?.answer ?? activeRound.openingPrice
+                  )}
+                </span>
+              </div>
+            )}
           </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            {CHAINLINK_FEEDS.map((f) => {
-              const live = livePrices[f.symbol];
+          {isMobileSheet && (
+            <button
+              type="button"
+              onClick={() => setMobileSheetOpen(false)}
+              className="p-1.5 border border-[#1E2924] bg-[#090B0C] text-[#8A9992] hover:text-[#F2F5F3] shrink-0"
+              aria-label="Close prediction sheet"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Interactive Confidence Readout & Presets */}
+        <div className="space-y-3">
+          <div className="flex items-end justify-between gap-2">
+            <div>
+              <div className="text-xs text-[#8A9992]">Your Confidence</div>
+              <div className="text-xs font-medium text-[#2DD4BF] mt-0.5">
+                {confidenceLabel(probPct)}
+              </div>
+            </div>
+            <div className="text-2xl sm:text-3xl font-bold tabular-nums text-[#34D399]">
+              {probPct}%{" "}
+              <span className="text-xs sm:text-sm font-medium text-[#8A9992]">YES</span>
+            </div>
+          </div>
+
+          <input
+            type="range"
+            min={1}
+            max={99}
+            step={1}
+            value={probPct}
+            onChange={(e) => setProbPct(Number(e.target.value))}
+            className="w-full kalio-slider"
+            aria-label="Prediction confidence percentage"
+          />
+
+          {/* Quick Tap Presets */}
+          <div className="grid grid-cols-5 gap-1.5 pt-1">
+            {CONFIDENCE_PRESETS.map((preset) => {
+              const isCurrent = probPct === preset.value;
               return (
-                <div key={f.symbol} className="flex items-center gap-2 text-xs mono tabular-nums">
-                  <span className="text-[#8A9992]">{f.symbol}</span>
-                  <span className="text-[#F2F5F3] font-medium">
-                    {live ? formatChainlinkUsd(live.answer, f.decimals) : "Loading..."}
-                  </span>
-                </div>
+                <button
+                  key={preset.value}
+                  type="button"
+                  onClick={() => setProbPct(preset.value)}
+                  className={`py-1.5 px-1 text-center border transition-colors ${
+                    isCurrent
+                      ? "border-[#10B981] bg-[#10B981]/15 text-[#34D399]"
+                      : "border-[#1E2924] bg-[#090B0C] text-[#8A9992] hover:text-[#F2F5F3]"
+                  }`}
+                >
+                  <div className="text-xs font-semibold tabular-nums">{preset.value}%</div>
+                  <div className="text-[10px] leading-tight">{preset.label}</div>
+                </button>
               );
             })}
           </div>
         </div>
-      </section>
 
-      {/* Editorial Hero Header */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 border-b border-[#1E2924] pb-8">
-        <div className="lg:col-span-2 space-y-3">
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F2F5F3]">
-            Soulbound .ai Calibration &amp; Epistemic Consensus
-          </h1>
-          <p className="text-sm text-[#8A9992] leading-relaxed max-w-2xl">
-            One permanent <code className="mono text-[#F2F5F3]">name.ai</code> Agent ID equals one
-            lifelong Brier track record on BNB Smart Chain. Submit zero-stake probability forecasts,
-            unlock EIP-712 contributor volatility analytics, and earn pro-rata sponsor bounties
-            settled trustlessly by Chainlink.
+        {/* Simple Points Outcome Preview */}
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-3 border border-[#1E2924] bg-[#090B0C] p-3 text-xs tabular-nums">
+            <div className="min-w-0">
+              <div className="text-[#8A9992] text-[11px]">If it finishes YES</div>
+              <div className="text-sm sm:text-base text-[#34D399] font-semibold mt-0.5">
+                +{yesAcc.toFixed(1)} Accuracy Pts
+              </div>
+            </div>
+            <div className="border-l border-[#1E2924] pl-3 min-w-0">
+              <div className="text-[#8A9992] text-[11px]">If it finishes NO</div>
+              <div className="text-sm sm:text-base text-[#F87171] font-semibold mt-0.5">
+                +{noAcc.toFixed(1)} Accuracy Pts
+              </div>
+            </div>
+          </div>
+          <p className="text-[11px] text-[#8A9992] leading-relaxed">
+            Zero money risked. Guessing your true % confidence gives you the highest score and
+            BNB reward share over time.
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-3 border border-[#1E2924] bg-[#0F1412] p-4 items-center">
-          <div>
-            <div className="text-[11px] text-[#8A9992] uppercase">Rounds</div>
-            <div className="text-lg font-semibold mono tabular-nums mt-0.5">
-              {IS_KALIO_DEPLOYED ? totalRounds : "—"}
-            </div>
-          </div>
-          <div>
-            <div className="text-[11px] text-[#8A9992] uppercase">.ai Agents</div>
-            <div className="text-lg font-semibold mono tabular-nums mt-0.5 text-[#34D399]">
-              {IS_KALIO_DEPLOYED ? Number(agentCountRaw ?? 0n) : "—"}
-            </div>
-          </div>
-          <div>
-            <div className="text-[11px] text-[#8A9992] uppercase">Bounties</div>
-            <div className="text-lg font-semibold mono tabular-nums mt-0.5 text-[#D4B982]">
-              {IS_KALIO_DEPLOYED
-                ? `${Number(formatEther(totalBountyRaw ?? 0n)).toFixed(3)} BNB`
-                : "—"}
-            </div>
-          </div>
+        {/* Optional Note */}
+        <div className="space-y-1.5">
+          <label className="text-xs text-[#8A9992]">
+            Optional Note (saved privately as a fingerprint)
+          </label>
+          <input
+            type="text"
+            value={rationaleNote}
+            onChange={(e) => setRationaleNote(e.target.value)}
+            placeholder="e.g. Buying volume looks strong this week"
+            className="w-full px-3 py-2 text-xs bg-[#090B0C] border border-[#1E2924] text-[#F2F5F3] placeholder:text-[#8A9992]/60 focus:outline-none focus:border-[#10B981]"
+          />
         </div>
-      </section>
 
-      {!IS_KALIO_DEPLOYED && (
-        <section className="border border-[#10B981]/40 bg-[#10B981]/5 p-5 space-y-2">
-          <div className="text-sm font-medium text-[#34D399]">
-            Contract Ready for BSC Mainnet Deployment
+        {/* Friendly Guide When Connected Without .ai Name */}
+        {isConnected && !userHandle && (
+          <div className="border border-[#10B981]/35 bg-[#10B981]/5 p-3 text-xs text-[#8A9992] space-y-1">
+            <div className="font-semibold text-[#34D399]">
+              One quick thing needed: a free .ai name
+            </div>
+            <p className="leading-relaxed">
+              To keep rankings fair and bot-free, predictions are tied to a{" "}
+              <span className="text-[#F2F5F3]">name.ai</span> ID. Tap below to see how to claim
+              yours in 30 seconds inside the Binance App.
+            </p>
           </div>
-          <p className="text-xs text-[#8A9992] leading-relaxed">
-            Live BSC Mainnet Chainlink price feeds above are reading directly from chainId 56. Set{" "}
-            <code className="mono text-[#F2F5F3]">NEXT_PUBLIC_KALIO_ADDRESS</code> after running{" "}
-            <code className="mono text-[#F2F5F3]">forge script script/Deploy.s.sol --broadcast</code>{" "}
-            to activate live rounds, EIP-712 Alpha Desk unlocking, and bounty claims. Below you can
-            still inspect the quadratic Brier scoring curve and preview exact{" "}
-            <code className="mono text-[#F2F5F3]">baw contract-call</code> calldata.
-          </p>
-        </section>
-      )}
+        )}
 
-      {/* Main Split Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Rounds List */}
-        <div className="lg:col-span-7 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-[#8A9992]">
-              Chainlink Calibration Rounds
-            </h2>
+        {/* Primary Smart Action Button */}
+        <button
+          onClick={handleSubmitForecast}
+          disabled={
+            isTxPending ||
+            (isConnected && !wrongNetwork && Boolean(userHandle) && (!IS_KALIO_DEPLOYED || !activeRound))
+          }
+          className="w-full py-3 px-4 text-xs font-semibold uppercase tracking-wider bg-[#10B981] text-[#06110C] hover:bg-[#34D399] disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+        >
+          {!isConnected && <Wallet className="w-4 h-4" />}
+          {primaryBtnLabel}
+        </button>
+
+        {/* Settle & Reward Claim Actions */}
+        {activeRound && (
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#1E2924]">
             <button
-              onClick={() => setShowCreateModal(true)}
-              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 border border-[#1E2924] bg-[#0F1412] hover:border-[#10B981] text-[#F2F5F3] transition-colors"
+              onClick={() => handleResolveOrClaim("resolve")}
+              disabled={!activeSettleReady}
+              className="py-2 px-2.5 text-xs border border-[#1E2924] bg-[#090B0C] hover:border-[#10B981] disabled:opacity-40 inline-flex items-center justify-center gap-1.5 transition-colors"
+              title="Check the final Chainlink price after the timer ends"
+            >
+              <Scale className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
+              <span className="truncate">Settle Result</span>
+            </button>
+            <button
+              onClick={() => handleResolveOrClaim("claim")}
+              disabled={!activeRound.resolved}
+              className="py-2 px-2.5 text-xs border border-[#1E2924] bg-[#090B0C] hover:border-[#34D399] disabled:opacity-40 inline-flex items-center justify-center gap-1.5 transition-colors"
+              title="Update your Accuracy Score and claim any BNB reward share"
+            >
+              <Coins className="w-3.5 h-3.5 text-[#D4B982] shrink-0" />
+              <span className="truncate">Claim BNB &amp; Score</span>
+            </button>
+          </div>
+        )}
+
+        {statusMsg && (
+          <div className="text-xs text-[#34D399] border border-[#34D399]/35 bg-[#34D399]/5 p-3 break-words">
+            {statusMsg}
+          </div>
+        )}
+        {errorMsg && (
+          <div className="text-xs text-[#F87171] border border-[#F87171]/35 bg-[#F87171]/5 p-3 break-words">
+            {errorMsg}
+          </div>
+        )}
+      </div>
+
+      {/* Collapsible AI Agent & Pro Tools Drawer */}
+      <div className="border border-[#1E2924] bg-[#090B0C]">
+        <button
+          type="button"
+          onClick={() => setShowProTools((prev) => !prev)}
+          className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-[#151C19]/60 transition-colors cursor-pointer gap-3"
+        >
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-[#F2F5F3]">
+              AI Agent &amp; Pro Tools
+            </div>
+            <div className="text-[11px] text-[#8A9992] truncate">
+              Hidden predictions, pro stats, and Agentic Wallet CLI
+            </div>
+          </div>
+          {showProTools ? (
+            <ChevronUp className="w-4 h-4 text-[#8A9992] shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-[#8A9992] shrink-0" />
+          )}
+        </button>
+
+        {showProTools && (
+          <div className="border-t border-[#1E2924] p-4 space-y-5 bg-[#0F1412]">
+            {/* 1. Prediction Visibility Mode */}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#F2F5F3]">
+                  Prediction Visibility
+                </span>
+                <div className="flex border border-[#1E2924] bg-[#090B0C] text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setMode("open")}
+                    className={`px-2.5 py-1 ${
+                      mode === "open"
+                        ? "bg-[#10B981] text-[#06110C] font-medium"
+                        : "text-[#8A9992]"
+                    }`}
+                  >
+                    Public (1-Click)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMode("sealed")}
+                    className={`px-2.5 py-1 inline-flex items-center gap-1 ${
+                      mode === "sealed"
+                        ? "bg-[#10B981] text-[#06110C] font-medium"
+                        : "text-[#8A9992]"
+                    }`}
+                  >
+                    <Lock className="w-3 h-3" />
+                    Hidden
+                  </button>
+                </div>
+              </div>
+              <p className="text-[11px] text-[#8A9992] leading-relaxed">
+                Hidden mode conceals your % until the question locks so nobody can copy your call.
+                Remember to reveal it after lock and save your backup key.
+              </p>
+
+              {mode === "sealed" && activeRound && userHandle && (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handleRevealStoredSeal}
+                    className="flex-1 py-2 text-xs border border-[#1E2924] bg-[#090B0C] hover:border-[#10B981] text-[#F2F5F3]"
+                  >
+                    Reveal Saved Prediction
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadSaltBackup}
+                    className="px-3 py-2 text-xs border border-[#1E2924] bg-[#090B0C] hover:border-[#10B981] text-[#8A9992] inline-flex items-center gap-1"
+                    title="Download reveal backup file"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Backup Key
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* 2. Pro Market Comparison */}
+            <div className="space-y-2.5 pt-4 border-t border-[#1E2924]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  {alphaDesk ? (
+                    <Unlock className="w-4 h-4 text-[#34D399]" />
+                  ) : (
+                    <Sparkles className="w-4 h-4 text-[#2DD4BF]" />
+                  )}
+                  <span className="text-xs font-semibold text-[#F2F5F3]">
+                    Pro Market Comparison
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleUnlockAlphaDesk}
+                  disabled={alphaLoading || !IS_KALIO_DEPLOYED || !activeRound}
+                  className="text-xs px-3 py-1 border border-[#2DD4BF] text-[#2DD4BF] hover:bg-[#2DD4BF]/10 disabled:opacity-40"
+                >
+                  {alphaLoading ? "Verifying..." : "Unlock (Free Signature)"}
+                </button>
+              </div>
+              <p className="text-[11px] text-[#8A9992] leading-relaxed">
+                Sign a free off-chain message after predicting on a question to compare the crowd
+                prediction against recent 48-hour price volatility.
+              </p>
+
+              {alphaDesk && (
+                <div className="border border-[#1E2924] bg-[#090B0C] p-3.5 grid grid-cols-2 gap-3 text-xs tabular-nums">
+                  <div>
+                    <div className="text-[#8A9992] text-[10px] uppercase">Verified .ai Name</div>
+                    <div className="text-[#34D399] font-medium truncate">
+                      {alphaDesk.verifiedHandle}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[#8A9992] text-[10px] uppercase">48h Volatility</div>
+                    <div>{alphaDesk.annualizedVolPct}%</div>
+                  </div>
+                  <div>
+                    <div className="text-[#8A9992] text-[10px] uppercase">Math Model Odds</div>
+                    <div>{(alphaDesk.gaussianBenchmarkBps / 100).toFixed(1)}% YES</div>
+                  </div>
+                  <div>
+                    <div className="text-[#8A9992] text-[10px] uppercase">Crowd vs. Model</div>
+                    <div
+                      className={
+                        alphaDesk.divergenceBps >= 0 ? "text-[#34D399]" : "text-[#F87171]"
+                      }
+                    >
+                      {alphaDesk.divergenceBps >= 0 ? "+" : ""}
+                      {(alphaDesk.divergenceBps / 100).toFixed(1)}%
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[#8A9992] text-[10px] uppercase">Predictor Spread</div>
+                    <div>{alphaDesk.cohortDispersionPct}%</div>
+                  </div>
+                  <div>
+                    <div className="text-[#8A9992] text-[10px] uppercase">Hidden Calls</div>
+                    <div>{alphaDesk.sealedPendingCount}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 3. Binance Agentic Wallet CLI */}
+            <div className="space-y-2.5 pt-4 border-t border-[#1E2924]">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Terminal className="w-4 h-4 text-[#10B981] shrink-0" />
+                  <span className="text-xs font-semibold text-[#F2F5F3] truncate">
+                    Binance Agentic Wallet (baw) CLI
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(bawPreviewCommand);
+                    setCopiedCmd(true);
+                    setTimeout(() => setCopiedCmd(false), 1800);
+                  }}
+                  className="inline-flex items-center gap-1 text-xs text-[#8A9992] hover:text-[#F2F5F3] shrink-0"
+                >
+                  {copiedCmd ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#34D399]" /> Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" /> Copy
+                    </>
+                  )}
+                </button>
+              </div>
+              <pre className="p-3 bg-[#090B0C] border border-[#1E2924] text-[11px] mono text-[#F2F5F3] overflow-x-auto whitespace-pre-wrap break-all">
+                {bawPreviewCommand}
+              </pre>
+              <div className="flex items-center justify-between text-[11px] text-[#8A9992]">
+                <span>Zero-value call · AutoReject-safe</span>
+                {userHandle && (
+                  <Link
+                    href={`/agent/${userHandle}`}
+                    className="inline-flex items-center gap-1 text-[#34D399] hover:underline"
+                  >
+                    My Profile <ArrowUpRight className="w-3 h-3" />
+                  </Link>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6 pb-24 lg:pb-0 w-full min-w-0">
+      {/* Continuous Rolling Odometer Price Bar */}
+      <PriceTickerOdometer
+        feeds={CHAINLINK_FEEDS}
+        livePrices={livePrices}
+        selectedCoin={coinFilter}
+        onSelectCoin={(coin) =>
+          setCoinFilter((prev) => (prev === coin ? "ALL" : coin))
+        }
+      />
+
+      {/* Section A: Compact Hero + Collapsible 3-Step Strip on Mobile */}
+      <section className="border border-[#1E2924] bg-[#0F1412] w-full min-w-0">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 p-4 sm:p-6 items-center">
+          <div className="lg:col-span-8 space-y-2 min-w-0">
+            <h1 className="text-xl sm:text-3xl font-semibold tracking-tight text-[#F2F5F3]">
+              Predict Crypto Prices. Build Your .ai Reputation.
+            </h1>
+            <p className="text-xs sm:text-sm text-[#8A9992] leading-relaxed max-w-2xl">
+              Pick a live crypto price question below, slide how confident you are from{" "}
+              <span className="text-[#F2F5F3]">1% to 99%</span>, and lock it in for free{" "}
+              <span className="text-[#34D399] font-medium">(0 BNB staked)</span>. Smart
+              predictions boost your permanent <code className="mono text-[#F2F5F3]">name.ai</code>{" "}
+              Accuracy Score and earn a share of BNB reward pools.
+            </p>
+          </div>
+
+          <div className="lg:col-span-4 grid grid-cols-3 gap-2 sm:gap-2.5 min-w-0">
+            <div className="border border-[#1E2924] bg-[#090B0C] p-2.5 sm:p-3 min-w-0">
+              <div className="text-[11px] text-[#8A9992] truncate">Questions</div>
+              <div className="text-base sm:text-lg font-semibold tabular-nums mt-0.5 text-[#F2F5F3]">
+                {IS_KALIO_DEPLOYED ? totalRounds : "—"}
+              </div>
+            </div>
+            <div className="border border-[#1E2924] bg-[#090B0C] p-2.5 sm:p-3 min-w-0">
+              <div className="text-[11px] text-[#8A9992] truncate">Predictors</div>
+              <div className="text-base sm:text-lg font-semibold tabular-nums mt-0.5 text-[#34D399]">
+                {IS_KALIO_DEPLOYED ? Number(agentCountRaw ?? 0n) : "—"}
+              </div>
+            </div>
+            <div className="border border-[#1E2924] bg-[#090B0C] p-2.5 sm:p-3 min-w-0">
+              <div className="text-[11px] text-[#8A9992] truncate">BNB Pool</div>
+              <div className="text-base sm:text-lg font-semibold tabular-nums mt-0.5 text-[#D4B982]">
+                {IS_KALIO_DEPLOYED
+                  ? `${Number(formatEther(totalBountyRaw ?? 0n)).toFixed(3)}`
+                  : "—"}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Toggle for 3-Step Explainer (keeps Live Questions above the fold) */}
+        <div className="sm:hidden border-t border-[#1E2924] bg-[#090B0C]/60">
+          <button
+            type="button"
+            onClick={() => setShowHowItWorks((prev) => !prev)}
+            className="w-full px-4 py-2.5 flex items-center justify-between text-xs text-[#8A9992] hover:text-[#F2F5F3]"
+          >
+            <span className="font-medium text-[#10B981]">How it works in 3 quick steps</span>
+            {showHowItWorks ? (
+              <ChevronUp className="w-4 h-4" />
+            ) : (
+              <ChevronDown className="w-4 h-4" />
+            )}
+          </button>
+          {showHowItWorks && (
+            <div className="border-t border-[#1E2924] divide-y divide-[#1E2924]">
+              <div className="px-4 py-3">
+                <div className="text-[11px] font-semibold text-[#10B981] uppercase tracking-wider">
+                  01 · Pick a Question
+                </div>
+                <div className="text-xs text-[#8A9992] mt-0.5">
+                  Tap any question card below to open the prediction sheet.
+                </div>
+              </div>
+              <div className="px-4 py-3">
+                <div className="text-[11px] font-semibold text-[#10B981] uppercase tracking-wider">
+                  02 · Slide Your Confidence
+                </div>
+                <div className="text-xs text-[#8A9992] mt-0.5">
+                  Set 1%–99% chance it hits the target. Never deposit or risk your crypto.
+                </div>
+              </div>
+              <div className="px-4 py-3">
+                <div className="text-[11px] font-semibold text-[#10B981] uppercase tracking-wider">
+                  03 · Score &amp; Earn BNB
+                </div>
+                <div className="text-xs text-[#8A9992] mt-0.5">
+                  Real Chainlink prices settle outcomes automatically and pay top predictors.
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop 3-Step Strip */}
+        <div className="hidden sm:grid sm:grid-cols-3 border-t border-[#1E2924] bg-[#090B0C]/60 divide-x divide-[#1E2924]">
+          <div className="px-5 py-3.5">
+            <div className="text-[11px] font-semibold text-[#10B981] uppercase tracking-wider">
+              01 · Pick a Question
+            </div>
+            <div className="text-xs text-[#8A9992] mt-1">
+              Choose any live coin target or click a rolling price above to filter.
+            </div>
+          </div>
+          <div className="px-5 py-3.5">
+            <div className="text-[11px] font-semibold text-[#10B981] uppercase tracking-wider">
+              02 · Slide Your Confidence
+            </div>
+            <div className="text-xs text-[#8A9992] mt-1">
+              Set 1%–99% chance it hits the target. Never deposit or risk your crypto.
+            </div>
+          </div>
+          <div className="px-5 py-3.5">
+            <div className="text-[11px] font-semibold text-[#10B981] uppercase tracking-wider">
+              03 · Score &amp; Earn BNB
+            </div>
+            <div className="text-xs text-[#8A9992] mt-1">
+              Real Chainlink prices settle outcomes automatically and pay top predictors.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section B: Two-Column Sectioned Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0">
+        {/* LEFT SECTION: Step 1 · Live Price Questions */}
+        <section className="lg:col-span-7 min-w-0 border border-[#1E2924] bg-[#0F1412] p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2924] pb-3.5">
+            <div>
+              <div className="text-[11px] uppercase tracking-wider text-[#10B981] font-semibold">
+                Step 1 · Choose a Question
+              </div>
+              <h2 className="text-base font-semibold text-[#F2F5F3] mt-0.5">
+                Live Price Questions
+              </h2>
+            </div>
+
+            <button
+              onClick={() => {
+                const feed = CHAINLINK_FEEDS[newFeedIdx];
+                const spotRaw = livePrices[feed.symbol]?.answer;
+                if (spotRaw && !newStrikeUsd) {
+                  const s = Number(spotRaw) / 10 ** feed.decimals;
+                  setNewStrikeUsd(s >= 100 ? s.toFixed(2) : s.toFixed(4));
+                }
+                setShowCreateModal(true);
+              }}
+              className="inline-flex items-center gap-1.5 text-xs px-3 py-2 border border-[#1E2924] bg-[#090B0C] hover:border-[#10B981] text-[#F2F5F3] transition-colors shrink-0"
             >
               <Plus className="w-3.5 h-3.5 text-[#10B981]" />
-              New Round
+              New Question
             </button>
           </div>
 
-          {rounds.length === 0 ? (
-            <div className="border border-[#1E2924] bg-[#0F1412] p-6 space-y-3">
+          {/* Interactive Filters */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {["ALL", ...CHAINLINK_FEEDS.map((f) => baseAssetName(f.symbol))].map((coin) => {
+                const active = coinFilter === coin;
+                return (
+                  <button
+                    key={coin}
+                    onClick={() => setCoinFilter(coin)}
+                    className={`px-2.5 py-1 text-xs border transition-colors ${
+                      active
+                        ? "border-[#10B981] bg-[#10B981] text-[#06110C] font-semibold"
+                        : "border-[#1E2924] bg-[#090B0C] text-[#8A9992] hover:text-[#F2F5F3]"
+                    }`}
+                  >
+                    {coin === "ALL" ? "All Coins" : coin}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center border border-[#1E2924] bg-[#090B0C] text-xs">
+              {(
+                [
+                  { id: "all", label: "All" },
+                  { id: "open", label: "Open" },
+                  { id: "ended", label: "Ended" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={`px-2.5 py-1 transition-colors ${
+                    statusFilter === tab.id
+                      ? "bg-[#151C19] text-[#34D399] font-medium"
+                      : "text-[#8A9992] hover:text-[#F2F5F3]"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredRounds.length === 0 ? (
+            <div className="border border-[#1E2924] bg-[#090B0C] p-6 space-y-2 text-center">
               <div className="text-sm font-medium text-[#F2F5F3]">
-                {IS_KALIO_DEPLOYED
-                  ? "No rounds found on this contract yet."
-                  : "Awaiting Deployed Contract Address"}
+                {rounds.length === 0
+                  ? IS_KALIO_DEPLOYED
+                    ? "Loading live questions from BNB Smart Chain..."
+                    : "Contract not configured yet."
+                  : `No questions match "${coinFilter}" (${statusFilter}).`}
               </div>
-              <p className="text-xs text-[#8A9992] leading-relaxed">
-                Once <code className="mono text-[#F2F5F3]">KalioProtocol.sol</code> is deployed with{" "}
-                <code className="mono text-[#F2F5F3]">Deploy.s.sol</code>, 6 live Chainlink rounds
-                (45m, 3h, 24h, 48h, 5d, 9d) across BNB/USD, BTC/USD, ETH/USD, and SOL/USD appear
-                here automatically.
-              </p>
+              {rounds.length > 0 && (
+                <button
+                  onClick={() => {
+                    setCoinFilter("ALL");
+                    setStatusFilter("all");
+                  }}
+                  className="text-xs text-[#34D399] hover:underline"
+                >
+                  Show all questions
+                </button>
+              )}
             </div>
           ) : (
             <div className="space-y-3">
-              {rounds.map((r) => {
+              {filteredRounds.map((r) => {
                 const isSelected = activeRound?.roundId === r.roundId;
+                const coin = baseAssetName(r.symbol);
                 const spot = livePrices[r.symbol]?.answer;
+                const currentNum = Number(spot ?? r.openingPrice) / 1e8;
+                const strikeNum = Number(r.strikePrice) / 1e8;
+                const pctDiff =
+                  currentNum > 0 ? ((strikeNum - currentNum) / currentNum) * 100 : 0;
+
                 const lockSec = Number(r.lockTimestamp);
                 const settleSec = Number(r.settleTimestamp);
-                const phase = r.resolved
+
+                const statusLabel = r.resolved
                   ? r.outcomeYes
-                    ? "Settled YES"
-                    : "Settled NO"
+                    ? "Settled: YES"
+                    : "Settled: NO"
                   : nowSec < lockSec
-                    ? `Open · Locks ${formatCountdown(lockSec, nowSec)}`
+                    ? `Closes in ${formatCountdown(lockSec, nowSec)}`
                     : nowSec < settleSec
-                      ? `Reveal Window · Settles ${formatCountdown(settleSec, nowSec)}`
-                      : "Ready to Settle";
+                      ? `Check-in open · Settles in ${formatCountdown(settleSec, nowSec)}`
+                      : "Ended · Ready to Settle";
 
                 return (
                   <button
@@ -631,58 +1233,92 @@ export default function ConsensusDeskPage() {
                       setAlphaDesk(null);
                       setErrorMsg(null);
                       setStatusMsg(null);
+                      if (
+                        typeof window !== "undefined" &&
+                        window.matchMedia("(max-width: 1023px)").matches
+                      ) {
+                        setMobileSheetOpen(true);
+                      }
                     }}
-                    className={`w-full text-left border p-4 transition-colors ${
+                    className={`w-full text-left border p-3.5 sm:p-4 transition-colors cursor-pointer ${
                       isSelected
                         ? "border-[#10B981] bg-[#151C19]"
-                        : "border-[#1E2924] bg-[#0F1412] hover:border-[#2B3B34]"
+                        : "border-[#1E2924] bg-[#090B0C] hover:border-[#2E4239]"
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <div className="flex items-center gap-2 text-xs mono text-[#8A9992]">
-                          <span>ROUND #{r.roundId.toString()}</span>
-                          <span>·</span>
-                          <span>{phase}</span>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                          <span className="px-2 py-0.5 border border-[#1E2924] bg-[#0F1412] text-[#8A9992] mono">
+                            {coin}
+                          </span>
+                          <span className="text-[#8A9992]">{statusLabel}</span>
                         </div>
-                        <div className="text-base font-semibold mt-1 text-[#F2F5F3]">
-                          {r.symbol} &ge; {formatChainlinkUsd(r.strikePrice)}
+                        <div className="text-sm sm:text-base font-semibold text-[#F2F5F3] break-words">
+                          Will {coin} be at or above {formatChainlinkUsd(r.strikePrice)}?
                         </div>
                       </div>
-                      <div className="text-right">
-                        <div className="text-[11px] text-[#8A9992]">Bounty Pool</div>
-                        <div className="text-sm font-semibold mono tabular-nums text-[#D4B982]">
+
+                      <div className="text-right shrink-0">
+                        <div className="text-[11px] text-[#8A9992]">Reward Pool</div>
+                        <div className="text-xs sm:text-sm font-semibold tabular-nums text-[#D4B982]">
                           {Number(formatEther(r.bountyPool)).toFixed(4)} BNB
                         </div>
                       </div>
                     </div>
 
-                    <div className="mt-4 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs mono tabular-nums">
+                    {/* Price Comparison Strip */}
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums bg-[#0F1412] border border-[#1E2924] px-3 py-2">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                         <span className="text-[#8A9992]">
-                          Weighted .ai Consensus ({r.revealedCount} revealed / {r.participantCount}{" "}
-                          total)
+                          Now:{" "}
+                          <span className="text-[#F2F5F3] font-medium">
+                            {formatChainlinkUsd(spot ?? r.openingPrice)}
+                          </span>
                         </span>
-                        <span className="text-[#F2F5F3] font-medium">
-                          {r.revealedCount > 0 ? `${(r.weightedProbBps / 100).toFixed(1)}% YES` : "—"}
+                        <span className="text-[#8A9992]">
+                          Target:{" "}
+                          <span className="text-[#F2F5F3] font-medium">
+                            {formatChainlinkUsd(r.strikePrice)}
+                          </span>
                         </span>
                       </div>
-                      <div className="w-full h-1.5 bg-[#090B0C] overflow-hidden">
+                      <span
+                        className={`text-[11px] font-medium ${
+                          pctDiff <= 0 ? "text-[#34D399]" : "text-[#D4B982]"
+                        }`}
+                      >
+                        {pctDiff <= 0
+                          ? `Currently ${Math.abs(pctDiff).toFixed(1)}% above target`
+                          : `Needs +${pctDiff.toFixed(1)}% move`}
+                      </span>
+                    </div>
+
+                    {/* Crowd Consensus Bar + Mobile Tap Cue */}
+                    <div className="mt-3 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+                        <span className="text-[#8A9992]">
+                          Crowd ({r.participantCount}{" "}
+                          {r.participantCount === 1 ? "predictor" : "predictors"})
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-[#F2F5F3] font-medium">
+                            {r.revealedCount > 0
+                              ? `${(r.weightedProbBps / 100).toFixed(0)}% YES`
+                              : "Be first"}
+                          </span>
+                          <span className="lg:hidden text-[11px] font-semibold text-[#34D399]">
+                            Tap to Predict &rarr;
+                          </span>
+                        </div>
+                      </div>
+                      <div className="w-full h-2 bg-[#0F1412] border border-[#1E2924] overflow-hidden">
                         <div
-                          className="h-full bg-[#10B981]"
+                          className="h-full bg-[#10B981] transition-all duration-300"
                           style={{
                             width: `${r.revealedCount > 0 ? r.weightedProbBps / 100 : 0}%`,
                           }}
                         />
-                      </div>
-                      <div className="flex items-center justify-between text-[11px] text-[#8A9992] mono tabular-nums pt-1">
-                        <span>
-                          Live Spot: {spot ? formatChainlinkUsd(spot) : formatChainlinkUsd(r.openingPrice)}
-                        </span>
-                        <span>
-                          Equal Mean:{" "}
-                          {r.revealedCount > 0 ? `${(r.equalProbBps / 100).toFixed(1)}%` : "—"}
-                        </span>
                       </div>
                     </div>
                   </button>
@@ -690,278 +1326,114 @@ export default function ConsensusDeskPage() {
               })}
             </div>
           )}
-        </div>
+        </section>
 
-        {/* Right: Interactive Forecast, Alpha Desk & baw CLI Panel */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="border border-[#1E2924] bg-[#0F1412] p-5 space-y-5">
-            <div className="flex items-center justify-between border-b border-[#1E2924] pb-3">
-              <div>
-                <div className="text-xs mono text-[#8A9992]">
-                  {activeRound ? `ROUND #${activeRound.roundId.toString()} · ${activeRound.symbol}` : "CALIBRATION SIMULATOR"}
-                </div>
-                <div className="text-sm font-semibold mt-0.5">
-                  Submit Soulbound .ai Forecast
-                </div>
-              </div>
-              <div className="flex border border-[#1E2924] text-xs">
-                <button
-                  onClick={() => setMode("open")}
-                  className={`px-2.5 py-1 ${
-                    mode === "open" ? "bg-[#10B981] text-[#06110C] font-medium" : "text-[#8A9992]"
-                  }`}
-                >
-                  1-Click Open
-                </button>
-                <button
-                  onClick={() => setMode("sealed")}
-                  className={`px-2.5 py-1 inline-flex items-center gap-1 ${
-                    mode === "sealed" ? "bg-[#10B981] text-[#06110C] font-medium" : "text-[#8A9992]"
-                  }`}
-                >
-                  <Lock className="w-3 h-3" />
-                  Sealed
-                </button>
-              </div>
-            </div>
-
-            {/* Probability Slider */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-[#8A9992]">Probability YES (Settled &ge; Strike)</span>
-                <span className="text-lg font-semibold mono tabular-nums text-[#34D399]">
-                  {probPct}%
-                </span>
-              </div>
-              <input
-                type="range"
-                min={1}
-                max={99}
-                step={1}
-                value={probPct}
-                onChange={(e) => setProbPct(Number(e.target.value))}
-                className="w-full accent-[#10B981] cursor-pointer"
-              />
-              <div className="flex justify-between text-[11px] mono text-[#8A9992]">
-                <span>1% (Strong NO)</span>
-                <span>50% (Neutral)</span>
-                <span>99% (Strong YES)</span>
-              </div>
-            </div>
-
-            {/* Strictly Proper Quadratic Payoff Preview */}
-            <div className="grid grid-cols-2 gap-3 border border-[#1E2924] bg-[#090B0C] p-3 text-xs mono tabular-nums">
-              <div>
-                <div className="text-[#8A9992] text-[11px]">If Outcome = YES</div>
-                <div className="text-[#34D399] font-semibold mt-0.5">
-                  {yesAcc.toFixed(2)}% Brier Acc
-                </div>
-                <div className="text-[10px] text-[#8A9992]">u = {(uYes / 1e6).toFixed(2)}M</div>
-              </div>
-              <div>
-                <div className="text-[#8A9992] text-[11px]">If Outcome = NO</div>
-                <div className="text-[#F87171] font-semibold mt-0.5">
-                  {noAcc.toFixed(2)}% Brier Acc
-                </div>
-                <div className="text-[10px] text-[#8A9992]">u = {(uNo / 1e6).toFixed(2)}M</div>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs text-[#8A9992]">
-                Optional Rationale Tag (hashed on-chain as bytes32)
-              </label>
-              <input
-                type="text"
-                value={rationaleNote}
-                onChange={(e) => setRationaleNote(e.target.value)}
-                placeholder="e.g. 48h realized vol compression below strike"
-                className="w-full px-3 py-2 text-xs bg-[#090B0C] border border-[#1E2924] text-[#F2F5F3] focus:outline-none focus:border-[#10B981]"
-              />
-            </div>
-
-            <button
-              onClick={handleSubmitForecast}
-              disabled={isTxPending || !IS_KALIO_DEPLOYED}
-              className="w-full py-2.5 px-4 text-xs font-semibold uppercase tracking-wider bg-[#10B981] text-[#06110C] hover:bg-[#34D399] disabled:opacity-40 transition-colors"
-            >
-              {isTxPending
-                ? "Confirm in Wallet..."
-                : mode === "open"
-                  ? `Submit ${probPct}% Forecast (0 BNB Deposit)`
-                  : `Commit Sealed ${probPct}% Hash (0 BNB Deposit)`}
-            </button>
-
-            {mode === "sealed" && activeRound && userHandle && (
-              <div className="flex gap-2">
-                <button
-                  onClick={handleRevealStoredSeal}
-                  className="flex-1 py-2 text-xs border border-[#1E2924] hover:border-[#10B981] text-[#F2F5F3]"
-                >
-                  Reveal Stored Seal
-                </button>
-                <button
-                  onClick={handleDownloadSaltBackup}
-                  className="px-3 py-2 text-xs border border-[#1E2924] hover:border-[#10B981] text-[#8A9992] inline-flex items-center gap-1"
-                  title="Download local salt backup JSON"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Salt
-                </button>
-              </div>
-            )}
-
-            {/* Resolution & Bounty Claim Actions */}
-            {activeRound && (
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#1E2924]">
-                <button
-                  onClick={() => handleResolveOrClaim("resolve")}
-                  disabled={activeRound.resolved || nowSec < Number(activeRound.settleTimestamp)}
-                  className="py-2 px-3 text-xs border border-[#1E2924] hover:border-[#10B981] disabled:opacity-40 inline-flex items-center justify-center gap-1.5"
-                >
-                  <Scale className="w-3.5 h-3.5 text-[#10B981]" />
-                  Settle via Chainlink
-                </button>
-                <button
-                  onClick={() => handleResolveOrClaim("claim")}
-                  disabled={!activeRound.resolved}
-                  className="py-2 px-3 text-xs border border-[#1E2924] hover:border-[#34D399] disabled:opacity-40 inline-flex items-center justify-center gap-1.5"
-                >
-                  <Coins className="w-3.5 h-3.5 text-[#D4B982]" />
-                  Sync &amp; Claim Bounty
-                </button>
-              </div>
-            )}
-
-            {statusMsg && (
-              <div className="text-xs text-[#34D399] border border-[#34D399]/30 bg-[#34D399]/5 p-3 mono break-all">
-                {statusMsg}
-              </div>
-            )}
-            {errorMsg && (
-              <div className="text-xs text-[#F87171] border border-[#F87171]/30 bg-[#F87171]/5 p-3 break-words">
-                {errorMsg}
-              </div>
-            )}
-          </div>
-
-          {/* EIP-712 Contributor-Gated Alpha Desk */}
-          <div className="border border-[#1E2924] bg-[#0F1412] p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                {alphaDesk ? (
-                  <Unlock className="w-4 h-4 text-[#34D399]" />
-                ) : (
-                  <Lock className="w-4 h-4 text-[#2DD4BF]" />
-                )}
-                <h3 className="text-sm font-semibold">Contributor Alpha Desk (EIP-712 Gate)</h3>
-              </div>
-              <button
-                onClick={handleUnlockAlphaDesk}
-                disabled={alphaLoading || !IS_KALIO_DEPLOYED || !activeRound}
-                className="text-xs px-3 py-1.5 border border-[#2DD4BF] text-[#2DD4BF] hover:bg-[#2DD4BF]/10 disabled:opacity-40"
-              >
-                {alphaLoading ? "Verifying..." : "Unlock via EIP-712"}
-              </button>
-            </div>
-            <p className="text-xs text-[#8A9992] leading-relaxed">
-              Sign typed data (<code className="mono text-[#F2F5F3]">VerifyContributorAccess</code>{" "}
-              — compatible with both wallets and{" "}
-              <code className="mono text-[#F2F5F3]">baw sign-message --signType EIP712</code>) to
-              prove you contributed to this round and unlock Gaussian log-volatility divergence &amp;
-              on-chain moment dispersion.
-            </p>
-
-            {alphaDesk && (
-              <div className="border border-[#1E2924] bg-[#090B0C] p-4 grid grid-cols-2 gap-3 text-xs mono tabular-nums">
-                <div>
-                  <div className="text-[#8A9992] text-[10px]">VERIFIED AGENT</div>
-                  <div className="text-[#34D399] font-medium">{alphaDesk.verifiedHandle}</div>
-                </div>
-                <div>
-                  <div className="text-[#8A9992] text-[10px]">48H ANNUALIZED VOL</div>
-                  <div>{alphaDesk.annualizedVolPct}%</div>
-                </div>
-                <div>
-                  <div className="text-[#8A9992] text-[10px]">GAUSSIAN BENCHMARK</div>
-                  <div>{(alphaDesk.gaussianBenchmarkBps / 100).toFixed(1)}% YES</div>
-                </div>
-                <div>
-                  <div className="text-[#8A9992] text-[10px]">.AI DIVERGENCE</div>
-                  <div
-                    className={
-                      alphaDesk.divergenceBps >= 0 ? "text-[#34D399]" : "text-[#F87171]"
-                    }
-                  >
-                    {alphaDesk.divergenceBps >= 0 ? "+" : ""}
-                    {(alphaDesk.divergenceBps / 100).toFixed(1)}%
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[#8A9992] text-[10px]">COHORT DISPERSION (SD)</div>
-                  <div>{alphaDesk.cohortDispersionPct}%</div>
-                </div>
-                <div>
-                  <div className="text-[#8A9992] text-[10px]">SEALED PENDING</div>
-                  <div>{alphaDesk.sealedPendingCount} commits</div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Agentic Wallet (baw) Calldata Drawer */}
-          <div className="border border-[#1E2924] bg-[#0F1412] p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Terminal className="w-4 h-4 text-[#10B981]" />
-                <h3 className="text-sm font-semibold">Agentic Wallet (baw) Command</h3>
-              </div>
-              <button
-                onClick={() => {
-                  navigator.clipboard.writeText(bawPreviewCommand);
-                  setCopiedCmd(true);
-                  setTimeout(() => setCopiedCmd(false), 1800);
-                }}
-                className="inline-flex items-center gap-1 text-xs text-[#8A9992] hover:text-[#F2F5F3]"
-              >
-                {copiedCmd ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-[#34D399]" /> Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" /> Copy
-                  </>
-                )}
-              </button>
-            </div>
-            <pre className="p-3 bg-[#090B0C] border border-[#1E2924] text-[11px] mono text-[#F2F5F3] overflow-x-auto whitespace-pre-wrap break-all">
-              {bawPreviewCommand}
-            </pre>
-            <div className="flex items-center justify-between text-[11px] text-[#8A9992]">
-              <span>Zero-value call · AutoReject-safe · Confirm before execute</span>
-              {userHandle && (
-                <Link
-                  href={`/agent/${userHandle}`}
-                  className="inline-flex items-center gap-1 text-[#34D399] hover:underline"
-                >
-                  Passport <ArrowUpRight className="w-3 h-3" />
-                </Link>
-              )}
-            </div>
-          </div>
-        </div>
+        {/* RIGHT SECTION (Desktop Sticky Sidebar Only — Mobile uses instant bottom sheet) */}
+        <aside className="hidden lg:block lg:col-span-5 lg:sticky lg:top-20 min-w-0 space-y-4">
+          {renderPredictionControls(false)}
+        </aside>
       </div>
 
-      {/* Create Round Modal */}
+      {/* MOBILE STICKY BOTTOM ACTION BAR (Zero scrolling required!) */}
+      {!mobileSheetOpen && activeRound && activeAsset && (
+        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[#1E2924] bg-[#0F1412]/95 backdrop-blur px-4 py-3 flex items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] text-[#8A9992] truncate">
+              Selected · Question #{activeRound.roundId.toString()}
+            </div>
+            <div className="text-xs font-semibold text-[#F2F5F3] truncate">
+              {activeAsset} &ge; {formatChainlinkUsd(activeRound.strikePrice)} · {probPct}% YES
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileSheetOpen(true)}
+            className="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider bg-[#10B981] text-[#06110C] hover:bg-[#34D399] transition-colors shrink-0"
+          >
+            Make Call
+          </button>
+        </div>
+      )}
+
+      {/* MOBILE INSTANT BOTTOM SHEET FOR PREDICTING */}
+      {mobileSheetOpen && (
+        <div
+          className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/75 backdrop-blur-[2px]"
+          onClick={() => setMobileSheetOpen(false)}
+        >
+          <div
+            className="bg-[#0F1412] border-t border-[#1E2924] rounded-t-2xl max-h-[88dvh] overflow-y-auto p-4 pb-8 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 rounded-full bg-[#2E4239] mx-auto mb-1" />
+            {renderPredictionControls(true)}
+          </div>
+        </div>
+      )}
+
+      {/* Friendly .ai Claim Guide Modal */}
+      {showClaimModal && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/75 flex items-center justify-center p-4"
+          onClick={() => setShowClaimModal(false)}
+        >
+          <div
+            className="bg-[#0F1412] border border-[#1E2924] max-w-md w-full p-5 sm:p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#1E2924] pb-3">
+              <h3 className="text-base font-semibold text-[#F2F5F3]">
+                How to Get Your Free .ai Name in Binance App
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowClaimModal(false)}
+                className="text-[#8A9992] hover:text-[#F2F5F3]"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs sm:text-sm text-[#8A9992] leading-relaxed">
+              Kalio ties each prediction score to a unique{" "}
+              <code className="mono text-[#F2F5F3]">name.ai</code> name so nobody can spam the
+              leaderboard with multiple wallets. Claim yours inside the Binance App:
+            </p>
+            <ol className="text-xs sm:text-sm text-[#F2F5F3] space-y-2 list-decimal list-inside">
+              <li>
+                Open the updated Binance App and tap <span className="text-[#34D399]">Wallet</span>.
+              </li>
+              <li>
+                Tap the banner: <span className="text-[#34D399]">Wallet &rarr; Agent ID</span>.
+              </li>
+              <li>
+                Pick your lowercase handle (3–15 chars) and confirm once on BNB Smart Chain.
+              </li>
+            </ol>
+            <button
+              type="button"
+              onClick={() => setShowClaimModal(false)}
+              className="w-full py-2.5 text-xs font-semibold uppercase tracking-wider bg-[#10B981] text-[#06110C] hover:bg-[#34D399] transition-colors"
+            >
+              Got It
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Create Question Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-[60] bg-black/75 flex items-center justify-center p-4"
+          onClick={() => setShowCreateModal(false)}
+        >
           <form
             onSubmit={handleCreateRound}
-            className="bg-[#0F1412] border border-[#1E2924] max-w-md w-full p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#0F1412] border border-[#1E2924] max-w-md w-full p-5 sm:p-6 space-y-4"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold">Create Chainlink Calibration Round</h3>
+            <div className="flex items-center justify-between border-b border-[#1E2924] pb-3">
+              <h3 className="text-base font-semibold text-[#F2F5F3]">Create a Price Question</h3>
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
@@ -971,57 +1443,96 @@ export default function ConsensusDeskPage() {
               </button>
             </div>
 
-            <div className="space-y-1">
-              <label className="text-xs text-[#8A9992]">Verified Chainlink Feed</label>
+            <div className="space-y-1.5">
+              <label className="text-xs text-[#8A9992]">Coin to Predict</label>
               <select
                 value={newFeedIdx}
-                onChange={(e) => setNewFeedIdx(Number(e.target.value))}
+                onChange={(e) => {
+                  const idx = Number(e.target.value);
+                  setNewFeedIdx(idx);
+                  const feed = CHAINLINK_FEEDS[idx];
+                  const spotRaw = livePrices[feed.symbol]?.answer;
+                  if (spotRaw) {
+                    const s = Number(spotRaw) / 10 ** feed.decimals;
+                    setNewStrikeUsd(s >= 100 ? s.toFixed(2) : s.toFixed(4));
+                  }
+                }}
                 className="w-full px-3 py-2 text-xs bg-[#090B0C] border border-[#1E2924] text-[#F2F5F3]"
               >
                 {CHAINLINK_FEEDS.map((f, i) => (
                   <option key={f.symbol} value={i}>
-                    {f.symbol} ({livePrices[f.symbol] ? formatChainlinkUsd(livePrices[f.symbol].answer) : "..."})
+                    {baseAssetName(f.symbol)} (Now:{" "}
+                    {livePrices[f.symbol] ? formatChainlinkUsd(livePrices[f.symbol].answer) : "..."})
                   </option>
                 ))}
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs text-[#8A9992]">Strike Price (USD)</label>
-                <input
-                  type="number"
-                  step="any"
-                  required
-                  value={newStrikeUsd}
-                  onChange={(e) => setNewStrikeUsd(e.target.value)}
-                  placeholder="570.00"
-                  className="w-full px-3 py-2 text-xs bg-[#090B0C] border border-[#1E2924] text-[#F2F5F3] mono"
-                />
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs text-[#8A9992]">Target Price (USD)</label>
+                <div className="flex items-center gap-1">
+                  {[-3, 2, 5].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => applyQuickStrikeOffset(pct)}
+                      className="text-[10px] px-1.5 py-0.5 border border-[#1E2924] bg-[#090B0C] text-[#34D399] hover:border-[#10B981]"
+                    >
+                      {pct > 0 ? `+${pct}%` : `${pct}%`}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="space-y-1">
-                <label className="text-xs text-[#8A9992]">Horizon (Hours)</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={336}
-                  required
-                  value={newHorizonHours}
-                  onChange={(e) => setNewHorizonHours(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#090B0C] border border-[#1E2924] text-[#F2F5F3] mono"
-                />
-              </div>
+              <input
+                type="number"
+                step="any"
+                required
+                value={newStrikeUsd}
+                onChange={(e) => setNewStrikeUsd(e.target.value)}
+                placeholder="550.00"
+                className="w-full px-3 py-2 text-xs bg-[#090B0C] border border-[#1E2924] text-[#F2F5F3] tabular-nums"
+              />
             </div>
 
-            <div className="space-y-1">
-              <label className="text-xs text-[#8A9992]">Optional Sponsor Bounty (BNB)</label>
+            <div className="space-y-1.5">
+              <label className="text-xs text-[#8A9992]">Time Window (Hours)</label>
+              <div className="grid grid-cols-5 gap-1.5">
+                {QUICK_HORIZONS.map((hr) => (
+                  <button
+                    key={hr}
+                    type="button"
+                    onClick={() => setNewHorizonHours(String(hr))}
+                    className={`py-1.5 text-xs border transition-colors ${
+                      Number(newHorizonHours) === hr
+                        ? "border-[#10B981] bg-[#10B981]/15 text-[#34D399] font-medium"
+                        : "border-[#1E2924] bg-[#090B0C] text-[#8A9992] hover:text-[#F2F5F3]"
+                    }`}
+                  >
+                    {hr >= 24 ? `${hr / 24}d` : `${hr}h`}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="number"
+                min={1}
+                max={336}
+                required
+                value={newHorizonHours}
+                onChange={(e) => setNewHorizonHours(e.target.value)}
+                className="w-full px-3 py-2 text-xs bg-[#090B0C] border border-[#1E2924] text-[#F2F5F3] tabular-nums"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs text-[#8A9992]">Optional Reward Pool (BNB)</label>
               <input
                 type="number"
                 step="0.001"
                 min={0}
                 value={newBountyBnb}
                 onChange={(e) => setNewBountyBnb(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#090B0C] border border-[#1E2924] text-[#F2F5F3] mono"
+                className="w-full px-3 py-2 text-xs bg-[#090B0C] border border-[#1E2924] text-[#F2F5F3] tabular-nums"
               />
             </div>
 
@@ -1030,7 +1541,7 @@ export default function ConsensusDeskPage() {
               disabled={isTxPending || !IS_KALIO_DEPLOYED}
               className="w-full py-2.5 text-xs font-semibold uppercase tracking-wider bg-[#10B981] text-[#06110C] hover:bg-[#34D399] disabled:opacity-40 transition-colors"
             >
-              Create Round On-Chain
+              {isTxPending ? "Confirm in Wallet..." : "Publish Question"}
             </button>
           </form>
         </div>
