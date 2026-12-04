@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { createPublicClient, http } from "viem";
 import { bsc } from "viem/chains";
 import { IS_KALIO_DEPLOYED, KALIO_ABI, KALIO_ADDRESS } from "@/lib/contracts";
-import { calibrationTier } from "@/lib/brier";
+import { friendlyAccuracyScore, friendlyTierLabel } from "@/lib/brier";
 
 export const runtime = "nodejs";
 
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const tier = calibrationTier(meanBrier, scored);
+  const tier = friendlyTierLabel(meanBrier, scored);
 
   return new ImageResponse(
     (
@@ -98,13 +98,13 @@ export async function GET(request: NextRequest) {
             </div>
           </div>
           <div style={{ fontSize: "18px", color: "#8A9992" }}>
-            BNB SMART CHAIN · SOULBOUND AGENT CALIBRATION PASSPORT
+            BNB SMART CHAIN · .AI PREDICTION PROFILE
           </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <div style={{ fontSize: "20px", color: "#10B981", fontWeight: 600 }}>
-            SOULBOUND .AI IDENTITY · {tier.toUpperCase()} TIER
+            VERIFIED .AI IDENTITY · {tier.toUpperCase()} LEVEL
           </div>
           <div style={{ fontSize: "76px", fontWeight: 700, letterSpacing: "-0.03em" }}>
             {rawHandle || "agent"}.ai
@@ -120,23 +120,23 @@ export async function GET(request: NextRequest) {
           }}
         >
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <div style={{ fontSize: "16px", color: "#8A9992" }}>MEAN BRIER ERROR</div>
+            <div style={{ fontSize: "16px", color: "#8A9992" }}>ACCURACY SCORE</div>
             <div style={{ fontSize: "36px", fontWeight: 700 }}>
-              {scored > 0 ? (meanBrier / 10000).toFixed(4) : "—"}
+              {scored > 0 ? `${friendlyAccuracyScore(meanBrier)} / 100` : "—"}
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <div style={{ fontSize: "16px", color: "#8A9992" }}>ORACLE WEIGHT</div>
+            <div style={{ fontSize: "16px", color: "#8A9992" }}>CROWD INFLUENCE</div>
             <div style={{ fontSize: "36px", fontWeight: 700, color: "#2DD4BF" }}>
               {(weight / 1000).toFixed(2)}x
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <div style={{ fontSize: "16px", color: "#8A9992" }}>FORECASTS</div>
+            <div style={{ fontSize: "16px", color: "#8A9992" }}>PREDICTIONS</div>
             <div style={{ fontSize: "36px", fontWeight: 700 }}>{total}</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <div style={{ fontSize: "16px", color: "#8A9992" }}>HIT RATE</div>
+            <div style={{ fontSize: "16px", color: "#8A9992" }}>WIN RATE</div>
             <div style={{ fontSize: "36px", fontWeight: 700, color: "#34D399" }}>{hitRate}</div>
           </div>
         </div>
