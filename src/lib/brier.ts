@@ -86,3 +86,28 @@ export function calibrationTier(meanBrierBps: number, scoredForecasts: number): 
   if (meanBrierBps <= 2500) return "Calibrated";
   return "Noisy";
 }
+
+export function friendlyAccuracyScore(meanBrierBps: number): string {
+  const clamped = Math.min(10_000, Math.max(0, meanBrierBps));
+  return ((10_000 - clamped) / 100).toFixed(1);
+}
+
+export function friendlyTierLabel(meanBrierBps: number, scoredForecasts: number): string {
+  if (scoredForecasts < 2) return "New";
+  if (meanBrierBps <= 1000) return "Master";
+  if (meanBrierBps <= 1800) return "Sharp";
+  if (meanBrierBps <= 2500) return "Steady";
+  return "Learning";
+}
+
+export function confidenceLabel(probPct: number): string {
+  if (probPct <= 20) return "Strong NO";
+  if (probPct <= 44) return "Leaning NO";
+  if (probPct <= 55) return "50 / 50 Toss-Up";
+  if (probPct <= 79) return "Leaning YES";
+  return "Strong YES";
+}
+
+export function baseAssetName(symbol: string): string {
+  return symbol.replace(/\/USD$/i, "");
+}
