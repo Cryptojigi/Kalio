@@ -82,8 +82,8 @@ export function Header() {
     : null;
 
   const navItems = [
-    { href: "/", label: "Consensus Desk" },
-    { href: "/leaderboard", label: "Calibration Board" },
+    { href: "/", label: "Predict" },
+    { href: "/leaderboard", label: "Leaderboard" },
   ];
 
   async function handleFullDisconnect() {
@@ -98,27 +98,27 @@ export function Header() {
 
   return (
     <>
-      <header className="border-b border-[#1E2924] bg-[#090B0C]/95 backdrop-blur sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-8">
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <KalioLogo size={28} />
-              <span className="font-semibold tracking-tight text-lg text-[#F2F5F3]">
+      <header className="border-b border-[#1E2924] bg-[#090B0C]/95 backdrop-blur sticky top-0 z-40 w-full">
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-4 lg:gap-6 min-w-0">
+            <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group shrink-0">
+              <KalioLogo size={26} />
+              <span className="font-semibold tracking-tight text-base sm:text-lg text-[#F2F5F3]">
                 kalio
               </span>
-              <span className="hidden sm:inline text-xs text-[#8A9992] border-l border-[#1E2924] pl-2.5">
-                BSC · Agent ID Protocol
+              <span className="hidden lg:inline text-xs text-[#8A9992] border-l border-[#1E2924] pl-2.5">
+                BNB Chain · .ai Predictions
               </span>
             </Link>
 
-            <nav className="flex items-center gap-1">
+            <nav className="hidden md:flex items-center gap-1 ml-2">
               {navItems.map((item) => {
                 const active = pathname === item.href;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`px-3 py-1.5 text-sm transition-colors ${
+                    className={`px-3 py-1.5 text-sm transition-colors whitespace-nowrap ${
                       active
                         ? "text-[#F2F5F3] border-b-2 border-[#10B981]"
                         : "text-[#8A9992] hover:text-[#F2F5F3]"
@@ -131,26 +131,26 @@ export function Header() {
               {cleanHandle && (
                 <Link
                   href={`/agent/${cleanHandle}`}
-                  className={`px-3 py-1.5 text-sm transition-colors ${
+                  className={`px-3 py-1.5 text-sm transition-colors whitespace-nowrap ${
                     pathname === `/agent/${cleanHandle}`
                       ? "text-[#F2F5F3] border-b-2 border-[#10B981]"
                       : "text-[#8A9992] hover:text-[#F2F5F3]"
                   }`}
                 >
-                  My Passport
+                  My Profile
                 </Link>
               )}
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {effectiveConnected && !cleanHandle && (
               <button
                 onClick={() => setShowClaimGuide(true)}
-                className="hidden md:inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 border border-[#10B981]/40 text-[#34D399] hover:bg-[#10B981]/10 transition-colors"
+                className="hidden lg:inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 border border-[#10B981]/40 text-[#34D399] hover:bg-[#10B981]/10 transition-colors whitespace-nowrap"
               >
                 <HelpCircle className="w-3.5 h-3.5" />
-                Claim .ai Agent ID
+                Get Free .ai Name
               </button>
             )}
 
@@ -158,9 +158,16 @@ export function Header() {
               <button
                 onClick={() => switchChain({ chainId: BSC_CHAIN_ID })}
                 disabled={isSwitchingChain}
-                className="text-xs px-3 py-2 border border-[#F87171]/60 bg-[#F87171]/10 text-[#F87171] hover:bg-[#F87171]/20 transition-colors"
+                className="text-xs px-2 sm:px-3 py-1.5 sm:py-2 border border-[#F87171]/60 bg-[#F87171]/10 text-[#F87171] hover:bg-[#F87171]/20 transition-colors whitespace-nowrap"
               >
-                {isSwitchingChain ? "Switching..." : "Switch to BSC"}
+                {isSwitchingChain ? (
+                  "Switching..."
+                ) : (
+                  <>
+                    <span className="sm:hidden">Switch Chain</span>
+                    <span className="hidden sm:inline">Switch to BSC</span>
+                  </>
+                )}
               </button>
             )}
 
@@ -168,7 +175,7 @@ export function Header() {
               <div className="relative" ref={menuRef}>
                 <button
                   onClick={() => setMenuOpen((prev) => !prev)}
-                  className="inline-flex items-center gap-2.5 px-3 py-1.5 text-xs font-medium border border-[#10B981]/60 bg-[#151C19] hover:border-[#34D399] transition-colors mono tabular-nums"
+                  className="inline-flex items-center gap-1.5 sm:gap-2.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium border border-[#10B981]/60 bg-[#151C19] hover:border-[#34D399] transition-colors mono tabular-nums max-w-full"
                 >
                   {formattedBnb !== null && (
                     <span className="hidden sm:inline text-[#D4B982] pr-2.5 border-r border-[#1E2924]">
@@ -176,27 +183,32 @@ export function Header() {
                     </span>
                   )}
                   {cleanHandle ? (
-                    <span className="inline-flex items-center gap-1.5 text-[#34D399] font-semibold">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      {cleanHandle}.ai
+                    <span className="inline-flex items-center gap-1.5 text-[#34D399] font-semibold max-w-[130px] sm:max-w-none truncate">
+                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{cleanHandle}.ai</span>
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 text-[#F2F5F3]">
-                      <Terminal className="w-3.5 h-3.5 text-[#2DD4BF]" />
-                      {effectiveAddress.slice(0, 6)}...{effectiveAddress.slice(-4)}
+                      <Terminal className="w-3.5 h-3.5 text-[#2DD4BF] shrink-0" />
+                      <span className="sm:hidden">
+                        {effectiveAddress.slice(0, 4)}…{effectiveAddress.slice(-4)}
+                      </span>
+                      <span className="hidden sm:inline">
+                        {effectiveAddress.slice(0, 6)}...{effectiveAddress.slice(-4)}
+                      </span>
                     </span>
                   )}
-                  <ChevronDown className="w-3.5 h-3.5 text-[#8A9992]" />
+                  <ChevronDown className="w-3.5 h-3.5 text-[#8A9992] shrink-0" />
                 </button>
 
                 {menuOpen && (
-                  <div className="absolute right-0 mt-2 w-72 border border-[#1E2924] bg-[#0F1412] shadow-2xl p-4 space-y-3 z-50">
+                  <div className="absolute right-0 mt-2 w-[min(18rem,calc(100vw-1.75rem))] border border-[#1E2924] bg-[#0F1412] shadow-2xl p-4 space-y-3 z-50">
                     <div className="flex items-center justify-between border-b border-[#1E2924] pb-2.5">
-                      <div>
+                      <div className="min-w-0">
                         <div className="text-[10px] uppercase text-[#8A9992]">
                           Connected · BNB Smart Chain
                         </div>
-                        <div className="text-xs mono text-[#F2F5F3] mt-0.5">
+                        <div className="text-xs mono text-[#F2F5F3] mt-0.5 truncate">
                           {effectiveAddress.slice(0, 10)}...{effectiveAddress.slice(-8)}
                         </div>
                       </div>
@@ -206,7 +218,7 @@ export function Header() {
                           setCopiedAddr(true);
                           setTimeout(() => setCopiedAddr(false), 1500);
                         }}
-                        className="p-1.5 border border-[#1E2924] text-[#8A9992] hover:text-[#F2F5F3] hover:border-[#10B981]"
+                        className="p-1.5 border border-[#1E2924] text-[#8A9992] hover:text-[#F2F5F3] hover:border-[#10B981] shrink-0"
                         title="Copy full address"
                       >
                         {copiedAddr ? (
@@ -219,32 +231,32 @@ export function Header() {
 
                     <div className="border border-[#1E2924] bg-[#090B0C] p-3 text-xs space-y-1">
                       <div className="text-[10px] uppercase text-[#8A9992]">
-                        Agent ID Status
+                        Your .ai Name
                       </div>
                       {cleanHandle ? (
                         <div className="flex items-center justify-between">
-                          <span className="text-[#34D399] font-semibold">
-                            Verified: {cleanHandle}.ai
+                          <span className="text-[#34D399] font-semibold truncate">
+                            {cleanHandle}.ai
                           </span>
                           <Link
                             href={`/agent/${cleanHandle}`}
                             onClick={() => setMenuOpen(false)}
-                            className="inline-flex items-center gap-0.5 text-[#2DD4BF] hover:underline"
+                            className="inline-flex items-center gap-0.5 text-[#2DD4BF] hover:underline shrink-0"
                           >
-                            Passport <ArrowUpRight className="w-3 h-3" />
+                            Profile <ArrowUpRight className="w-3 h-3" />
                           </Link>
                         </div>
                       ) : (
-                        <div className="flex items-center justify-between">
-                          <span className="text-[#8A9992]">No .ai ID on this address</span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[#8A9992]">No .ai name yet</span>
                           <button
                             onClick={() => {
                               setMenuOpen(false);
                               setShowClaimGuide(true);
                             }}
-                            className="text-[#34D399] hover:underline"
+                            className="text-[#34D399] hover:underline shrink-0"
                           >
-                            How to claim
+                            How to get one
                           </button>
                         </div>
                       )}
@@ -275,20 +287,55 @@ export function Header() {
             ) : (
               <button
                 onClick={() => open()}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[#10B981] text-[#06110C] hover:bg-[#34D399] transition-colors"
+                className="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-semibold bg-[#10B981] text-[#06110C] hover:bg-[#34D399] transition-colors whitespace-nowrap"
               >
                 Connect Wallet
               </button>
             )}
           </div>
         </div>
+
+        {/* Mobile Segmented Navigation Bar */}
+        <nav
+          aria-label="Mobile navigation"
+          className="md:hidden flex border-t border-[#1E2924] bg-[#090B0C] w-full"
+        >
+          {navItems.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex-1 text-center py-2.5 text-xs font-medium transition-colors ${
+                  active
+                    ? "text-[#34D399] border-b-2 border-[#10B981] bg-[#0F1412]/70"
+                    : "text-[#8A9992] hover:text-[#F2F5F3]"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+          {cleanHandle && (
+            <Link
+              href={`/agent/${cleanHandle}`}
+              className={`flex-1 text-center py-2.5 text-xs font-medium transition-colors ${
+                pathname === `/agent/${cleanHandle}`
+                  ? "text-[#34D399] border-b-2 border-[#10B981] bg-[#0F1412]/70"
+                  : "text-[#8A9992] hover:text-[#F2F5F3]"
+              }`}
+            >
+              My Profile
+            </Link>
+          )}
+        </nav>
       </header>
 
       {showClaimGuide && (
         <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div className="bg-[#0F1412] border border-[#1E2924] max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold">How to Claim Your .ai Agent ID</h3>
+              <h3 className="text-base font-semibold">How to Get Your Free .ai Name in Binance App</h3>
               <button
                 onClick={() => setShowClaimGuide(false)}
                 className="text-[#8A9992] hover:text-[#F2F5F3]"
@@ -298,18 +345,18 @@ export function Header() {
               </button>
             </div>
             <p className="text-sm text-[#8A9992] leading-relaxed">
-              Kalio enforces strictly 1 soulbound forecast per SPACE ID Agent ID
-              (<code className="mono text-xs text-[#F2F5F3]">0x60B9...022F</code>). Agent IDs can only be
-              claimed directly inside the official Binance App:
+              Kalio gives each <code className="mono text-xs text-[#F2F5F3]">name.ai</code> owner one
+              permanent prediction score so nobody can spam the leaderboard with fake wallets. You
+              can claim your name inside the official Binance App:
             </p>
             <ol className="text-sm text-[#F2F5F3] space-y-2 list-decimal list-inside">
-              <li>Open the updated Binance App (v3.22.2+) and switch to Web3 Wallet.</li>
+              <li>Open the Binance App (v3.22.2+) and tap <span className="text-[#34D399]">Wallet</span>.</li>
               <li>Tap the homepage banner: <span className="text-[#34D399]">Wallet &rarr; Agent ID</span>.</li>
-              <li>Choose a permanent lowercase handle (3–15 alphanumeric chars) and confirm on BNB Smart Chain.</li>
+              <li>Pick your permanent lowercase name (3–15 letters/numbers) and confirm once on BNB Chain.</li>
             </ol>
             <p className="text-xs text-[#8A9992]">
-              Kalio never displays Agentic Wallet QR logins or collects pairing codes. For CLI agents, run{" "}
-              <code className="mono text-[#F2F5F3]">baw contract-call preview</code> locally.
+              Already claimed a <code className="mono text-[#F2F5F3]">.ai</code> name? Make sure that
+              same wallet address is connected above, then refresh to start predicting.
             </p>
           </div>
         </div>
