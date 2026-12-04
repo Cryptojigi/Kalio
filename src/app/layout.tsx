@@ -5,9 +5,9 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: "Kalio — Soulbound .ai Calibration & Consensus Protocol",
+  title: "Kalio — Predict Crypto Prices & Build Your .ai Track Record",
   description:
-    "Sybil-resistant epistemic forecasting, EIP-712 contributor intelligence, and O(1) strictly proper bounty pools anchored to SPACE ID Agent ID (.ai) on BNB Smart Chain.",
+    "Pick a live crypto price target, slide your confidence from 1% to 99%, risk zero BNB, and build a permanent .ai accuracy score on BNB Smart Chain.",
   icons: {
     icon: [{ url: "/logo.svg", type: "image/svg+xml" }],
     shortcut: "/logo.svg",
@@ -21,10 +21,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col bg-[#090B0C] text-[#F2F5F3]">
+      <body className="min-h-screen w-full flex flex-col bg-[#090B0C] text-[#F2F5F3] overflow-x-clip">
         <Providers>
           <Header />
-          <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8">
+          <main className="flex-1 w-full min-w-0 max-w-6xl mx-auto px-3.5 sm:px-6 py-5 sm:py-8">
             {children}
           </main>
           <Footer />
