@@ -114,7 +114,7 @@ export default async function AgentPassportPage({ params }: PageProps) {
       </div>
 
       {!exists && (
-        <div className="border border-[#1E2924] bg-[#0F1412] p-5 text-xs text-[#8A9992]">
+        <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-5 text-sm text-[#8A9992]">
           {IS_KALIO_DEPLOYED
             ? `${clean}.ai has not made a prediction yet. Make a free call on the Predict page to activate this profile.`
             : "Kalio contract address is not configured yet. Profile stats load automatically once deployed."}
@@ -122,41 +122,41 @@ export default async function AgentPassportPage({ params }: PageProps) {
       )}
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        <div className="border border-[#1E2924] bg-[#0F1412] p-4">
-          <div className="text-[11px] text-[#8A9992] uppercase">Accuracy Score</div>
+        <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-4">
+          <div className="text-xs text-[#8A9992] uppercase">Accuracy Score</div>
           <div className="text-2xl font-semibold tabular-nums mt-1">
             {scoredForecasts > 0 ? `${friendlyAccuracyScore(meanBrierBps)} / 100` : "—"}
           </div>
         </div>
-        <div className="border border-[#1E2924] bg-[#0F1412] p-4">
-          <div className="text-[11px] text-[#8A9992] uppercase">Win Rate</div>
+        <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-4">
+          <div className="text-xs text-[#8A9992] uppercase">Win Rate</div>
           <div className="text-2xl font-semibold tabular-nums mt-1 text-[#34D399]">
             {hitRate}
           </div>
         </div>
-        <div className="border border-[#1E2924] bg-[#0F1412] p-4">
-          <div className="text-[11px] text-[#8A9992] uppercase">Crowd Influence</div>
+        <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-4">
+          <div className="text-xs text-[#8A9992] uppercase">Crowd Influence</div>
           <div className="text-2xl font-semibold tabular-nums mt-1 text-[#2DD4BF]">
             {(weight / 1000).toFixed(2)}x
           </div>
         </div>
-        <div className="border border-[#1E2924] bg-[#0F1412] p-4">
-          <div className="text-[11px] text-[#8A9992] uppercase">Predictions Made</div>
+        <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-4">
+          <div className="text-xs text-[#8A9992] uppercase">Predictions Made</div>
           <div className="text-2xl font-semibold tabular-nums mt-1">{totalForecasts}</div>
         </div>
-        <div className="border border-[#1E2924] bg-[#0F1412] p-4">
-          <div className="text-[11px] text-[#8A9992] uppercase">Hidden Calls</div>
+        <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-4">
+          <div className="text-xs text-[#8A9992] uppercase">Hidden Calls</div>
           <div className="text-2xl font-semibold tabular-nums mt-1">{sealedForecasts}</div>
         </div>
-        <div className="border border-[#1E2924] bg-[#0F1412] p-4">
-          <div className="text-[11px] text-[#8A9992] uppercase">BNB Earned</div>
+        <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-4">
+          <div className="text-xs text-[#8A9992] uppercase">BNB Earned</div>
           <div className="text-2xl font-semibold tabular-nums mt-1 text-[#D4B982]">
             {bountyEarned} BNB
           </div>
         </div>
       </div>
 
-      <div className="border border-[#1E2924] bg-[#0F1412] p-4 space-y-3">
+      <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-4 space-y-3">
         <div className="text-xs text-[#8A9992] uppercase">Share Card Preview</div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -166,7 +166,7 @@ export default async function AgentPassportPage({ params }: PageProps) {
         />
       </div>
 
-      <div className="flex justify-between text-xs text-[#8A9992]">
+      <div className="flex justify-between text-sm text-[#8A9992]">
         <Link href="/leaderboard" className="hover:text-[#F2F5F3]">
           &larr; Back to Leaderboard
         </Link>
