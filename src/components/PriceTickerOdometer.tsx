@@ -105,7 +105,7 @@ export function PriceTickerOdometer({
             type="button"
             onClick={() => onSelectCoin?.(coin)}
             tabIndex={isDuplicate ? -1 : 0}
-            className={`inline-flex items-center gap-2.5 px-5 py-2.5 text-xs border-r border-[#1E2924] transition-colors whitespace-nowrap cursor-pointer ${
+            className={`inline-flex items-center gap-2.5 px-5 py-2.5 text-sm border-r border-[#1E2924] transition-colors whitespace-nowrap cursor-pointer ${
               isSelected
                 ? "bg-[#151C19] text-[#34D399]"
                 : "text-[#8A9992] hover:bg-[#151C19]/70 hover:text-[#F2F5F3]"
@@ -128,11 +128,11 @@ export function PriceTickerOdometer({
 
   return (
     <div
-      className="kalio-ticker-wrap relative overflow-hidden border border-[#1E2924] bg-[#0F1412] select-none"
+      className="kalio-ticker-wrap relative overflow-hidden border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] select-none"
       aria-label="Live crypto prices"
     >
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-[#0F1412] to-transparent z-10" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[#0F1412] to-transparent z-10" />
+      <div className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-[#090B0C]/90 to-transparent z-10" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[#090B0C]/90 to-transparent z-10" />
 
       <div className="kalio-ticker-track">
         {renderHalf(false)}
