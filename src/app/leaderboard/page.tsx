@@ -70,12 +70,12 @@ export default function LeaderboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#1E2924] pb-6 space-y-4">
+      <section className="border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm p-5 sm:p-6 space-y-5">
         <div className="space-y-2">
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F2F5F3]">
             .ai Accuracy Leaderboard
           </h1>
-          <p className="text-sm sm:text-base text-[#8A9992] max-w-2xl">
+          <p className="text-sm sm:text-base text-[#9BA9A2] max-w-2xl leading-relaxed">
             Every player here uses their permanent <code className="mono text-[#F2F5F3]">name.ai</code>{" "}
             identity on BNB Smart Chain. Higher Accuracy Scores (0–100) earn stronger Crowd Influence
             (0.25x to 3.00x) and larger shares of BNB rewards.
@@ -83,7 +83,7 @@ export default function LeaderboardPage() {
         </div>
 
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-3 sm:p-4 min-w-0">
+          <div className="border border-[#1E2924] bg-[#090B0C]/85 p-3 sm:p-4 min-w-0">
             <div className="text-xs text-[#8A9992] truncate">
               <span className="sm:hidden">Ranked</span>
               <span className="hidden sm:inline">Ranked .ai Names</span>
@@ -92,7 +92,7 @@ export default function LeaderboardPage() {
               {rows.length}
             </div>
           </div>
-          <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-3 sm:p-4 min-w-0">
+          <div className="border border-[#1E2924] bg-[#090B0C]/85 p-3 sm:p-4 min-w-0">
             <div className="text-xs text-[#8A9992] truncate">
               <span className="sm:hidden">Top Score</span>
               <span className="hidden sm:inline">Top Accuracy Score</span>
@@ -101,14 +101,14 @@ export default function LeaderboardPage() {
               {topScore}
             </div>
           </div>
-          <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-3 sm:p-4 min-w-0">
+          <div className="border border-[#1E2924] bg-[#090B0C]/85 p-3 sm:p-4 min-w-0">
             <div className="text-xs text-[#8A9992] truncate">BNB Earned</div>
             <div className="text-base sm:text-xl font-semibold tabular-nums mt-1 text-[#D4B982] truncate">
               {totalEarnedBnb}
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Interactive Search */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -119,12 +119,12 @@ export default function LeaderboardPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search .ai name..."
-            className="w-full pl-8 pr-3 py-2 text-xs bg-[#0F1412] border border-[#1E2924] text-[#F2F5F3] placeholder:text-[#8A9992]/70 focus:outline-none focus:border-[#10B981]"
+            className="w-full pl-8 pr-3 py-2 text-xs bg-[#0F1412]/90 backdrop-blur-sm border border-[#1E2924] text-[#F2F5F3] placeholder:text-[#8A9992]/70 focus:outline-none focus:border-[#10B981]"
           />
         </div>
         <Link
           href="/"
-          className="text-xs text-[#34D399] hover:underline"
+          className="px-3.5 py-2 text-xs font-medium border border-[#1E2924] bg-[#0F1412]/90 backdrop-blur-sm text-[#34D399] hover:border-[#10B981] transition-colors"
         >
           Make a Prediction &rarr;
         </Link>
@@ -133,15 +133,15 @@ export default function LeaderboardPage() {
       {/* Mobile Cards View */}
       <div className="md:hidden space-y-2.5">
         {!IS_KALIO_DEPLOYED ? (
-          <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-6 text-center text-xs text-[#8A9992]">
+          <div className="border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm p-6 text-center text-xs text-[#8A9992]">
             Kalio contract address is not configured yet.
           </div>
         ) : isLoading ? (
-          <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-6 text-center text-xs text-[#8A9992]">
+          <div className="border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm p-6 text-center text-xs text-[#8A9992]">
             Loading live rankings from BNB Smart Chain...
           </div>
         ) : filteredRows.length === 0 ? (
-          <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-6 text-center text-xs text-[#8A9992]">
+          <div className="border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm p-6 text-center text-xs text-[#8A9992]">
             {rows.length === 0
               ? "No .ai predictions yet. Be the first on the Predict page."
               : `No .ai name matches "${searchQuery}".`}
@@ -162,7 +162,7 @@ export default function LeaderboardPage() {
               <Link
                 key={row.handle}
                 href={`/agent/${row.handle}`}
-                className="block border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] hover:border-[#10B981] p-4 space-y-3 transition-colors"
+                className="block border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm hover:border-[#10B981] p-4 space-y-3 transition-colors"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
@@ -200,7 +200,7 @@ export default function LeaderboardPage() {
       </div>
 
       {/* Desktop Table View */}
-      <div className="hidden md:block border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] overflow-x-auto">
+      <div className="hidden md:block border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
             <tr className="border-b border-[#1E2924] text-[#8A9992] uppercase">
