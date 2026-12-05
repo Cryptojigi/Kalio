@@ -128,7 +128,7 @@ export function PriceTickerOdometer({
 
   return (
     <div
-      className="kalio-ticker-wrap relative overflow-hidden border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] select-none"
+      className="kalio-ticker-wrap relative overflow-hidden border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm select-none"
       aria-label="Live crypto prices"
     >
       <div className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-[#090B0C]/90 to-transparent z-10" />
