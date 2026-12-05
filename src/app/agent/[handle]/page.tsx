@@ -94,7 +94,7 @@ export default async function AgentPassportPage({ params }: PageProps) {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#1E2924] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm p-5 sm:p-6">
         <div className="min-w-0">
           <div className="text-xs text-[#10B981] uppercase font-semibold">
             Verified .ai Prediction Profile · {tier} Level
@@ -114,7 +114,7 @@ export default async function AgentPassportPage({ params }: PageProps) {
       </div>
 
       {!exists && (
-        <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-5 text-sm text-[#8A9992]">
+        <div className="border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm p-5 text-sm text-[#9BA9A2]">
           {IS_KALIO_DEPLOYED
             ? `${clean}.ai has not made a prediction yet. Make a free call on the Predict page to activate this profile.`
             : "Kalio contract address is not configured yet. Profile stats load automatically once deployed."}
@@ -122,33 +122,33 @@ export default async function AgentPassportPage({ params }: PageProps) {
       )}
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-4">
+        <div className="border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm p-4">
           <div className="text-xs text-[#8A9992] uppercase">Accuracy Score</div>
           <div className="text-2xl font-semibold tabular-nums mt-1">
             {scoredForecasts > 0 ? `${friendlyAccuracyScore(meanBrierBps)} / 100` : "—"}
           </div>
         </div>
-        <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-4">
+        <div className="border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm p-4">
           <div className="text-xs text-[#8A9992] uppercase">Win Rate</div>
           <div className="text-2xl font-semibold tabular-nums mt-1 text-[#34D399]">
             {hitRate}
           </div>
         </div>
-        <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-4">
+        <div className="border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm p-4">
           <div className="text-xs text-[#8A9992] uppercase">Crowd Influence</div>
           <div className="text-2xl font-semibold tabular-nums mt-1 text-[#2DD4BF]">
             {(weight / 1000).toFixed(2)}x
           </div>
         </div>
-        <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-4">
+        <div className="border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm p-4">
           <div className="text-xs text-[#8A9992] uppercase">Predictions Made</div>
           <div className="text-2xl font-semibold tabular-nums mt-1">{totalForecasts}</div>
         </div>
-        <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-4">
+        <div className="border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm p-4">
           <div className="text-xs text-[#8A9992] uppercase">Hidden Calls</div>
           <div className="text-2xl font-semibold tabular-nums mt-1">{sealedForecasts}</div>
         </div>
-        <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-4">
+        <div className="border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm p-4">
           <div className="text-xs text-[#8A9992] uppercase">BNB Earned</div>
           <div className="text-2xl font-semibold tabular-nums mt-1 text-[#D4B982]">
             {bountyEarned} BNB
@@ -156,7 +156,7 @@ export default async function AgentPassportPage({ params }: PageProps) {
         </div>
       </div>
 
-      <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-4 space-y-3">
+      <div className="border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm p-4 space-y-3">
         <div className="text-xs text-[#8A9992] uppercase">Share Card Preview</div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -166,11 +166,17 @@ export default async function AgentPassportPage({ params }: PageProps) {
         />
       </div>
 
-      <div className="flex justify-between text-sm text-[#8A9992]">
-        <Link href="/leaderboard" className="hover:text-[#F2F5F3]">
+      <div className="flex justify-between gap-3 text-sm">
+        <Link
+          href="/leaderboard"
+          className="px-3.5 py-2 border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm text-[#8A9992] hover:text-[#F2F5F3] transition-colors"
+        >
           &larr; Back to Leaderboard
         </Link>
-        <Link href="/" className="hover:text-[#34D399]">
+        <Link
+          href="/"
+          className="px-3.5 py-2 border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm text-[#34D399] hover:border-[#10B981] transition-colors"
+        >
           Make a Prediction &rarr;
         </Link>
       </div>
