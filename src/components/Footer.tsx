@@ -4,7 +4,7 @@ import { HANDLE_REGISTRY_ADDRESS, KALIO_ADDRESS, IS_KALIO_DEPLOYED } from "@/lib
 
 export function Footer() {
   return (
-    <footer className="border-t border-[#1E2924] bg-[#090B0C]/78 backdrop-blur-sm mt-16">
+    <footer className="border-t border-[#1E2924] bg-[#090B0C]/88 backdrop-blur-md mt-16">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-4 text-sm text-[#8A9992]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-4 mono">
