@@ -49,6 +49,20 @@
 @theme {
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   --font-mono: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --text-xs: 0.825rem;
+  --text-xs--line-height: 1.2rem;
+  --text-sm: 0.95rem;
+  --text-sm--line-height: 1.38rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.55rem;
+  --text-lg: 1.2rem;
+  --text-lg--line-height: 1.65rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.85rem;
+  --text-2xl: 1.65rem;
+  --text-2xl--line-height: 2.1rem;
+  --text-3xl: 2.05rem;
+  --text-3xl--line-height: 2.45rem;
 }
 
 :root {
