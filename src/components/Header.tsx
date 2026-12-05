@@ -98,12 +98,12 @@ export function Header() {
 
   return (
     <>
-      <header className="border-b border-[#1E2924] bg-[#090B0C]/95 backdrop-blur sticky top-0 z-40 w-full">
+      <header className="border-b border-[#1E2924] bg-[#090B0C]/82 backdrop-blur-md sticky top-0 z-40 w-full">
         <div className="max-w-6xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-4 lg:gap-6 min-w-0">
             <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group shrink-0">
               <KalioLogo size={26} />
-              <span className="font-semibold tracking-tight text-base sm:text-lg text-[#F2F5F3]">
+              <span className="font-semibold tracking-tight text-lg sm:text-xl text-[#F2F5F3]">
                 kalio
               </span>
               <span className="hidden lg:inline text-xs text-[#8A9992] border-l border-[#1E2924] pl-2.5">
@@ -205,7 +205,7 @@ export function Header() {
                   <div className="absolute right-0 mt-2 w-[min(18rem,calc(100vw-1.75rem))] border border-[#1E2924] bg-[#0F1412] shadow-2xl p-4 space-y-3 z-50">
                     <div className="flex items-center justify-between border-b border-[#1E2924] pb-2.5">
                       <div className="min-w-0">
-                        <div className="text-[10px] uppercase text-[#8A9992]">
+                        <div className="text-xs uppercase text-[#8A9992]">
                           Connected · BNB Smart Chain
                         </div>
                         <div className="text-xs mono text-[#F2F5F3] mt-0.5 truncate">
@@ -230,7 +230,7 @@ export function Header() {
                     </div>
 
                     <div className="border border-[#1E2924] bg-[#090B0C] p-3 text-xs space-y-1">
-                      <div className="text-[10px] uppercase text-[#8A9992]">
+                      <div className="text-xs uppercase text-[#8A9992]">
                         Your .ai Name
                       </div>
                       {cleanHandle ? (
@@ -298,7 +298,7 @@ export function Header() {
         {/* Mobile Segmented Navigation Bar */}
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden flex border-t border-[#1E2924] bg-[#090B0C] w-full"
+          className="md:hidden flex border-t border-[#1E2924] bg-[#090B0C]/85 w-full"
         >
           {navItems.map((item) => {
             const active = pathname === item.href;
@@ -306,7 +306,7 @@ export function Header() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex-1 text-center py-2.5 text-xs font-medium transition-colors ${
+                className={`flex-1 text-center py-2.5 text-sm font-medium transition-colors ${
                   active
                     ? "text-[#34D399] border-b-2 border-[#10B981] bg-[#0F1412]/70"
                     : "text-[#8A9992] hover:text-[#F2F5F3]"
