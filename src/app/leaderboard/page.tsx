@@ -72,10 +72,10 @@ export default function LeaderboardPage() {
     <div className="space-y-6">
       <div className="border-b border-[#1E2924] pb-6 space-y-4">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#F2F5F3]">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F2F5F3]">
             .ai Accuracy Leaderboard
           </h1>
-          <p className="text-sm text-[#8A9992] max-w-2xl">
+          <p className="text-sm sm:text-base text-[#8A9992] max-w-2xl">
             Every player here uses their permanent <code className="mono text-[#F2F5F3]">name.ai</code>{" "}
             identity on BNB Smart Chain. Higher Accuracy Scores (0–100) earn stronger Crowd Influence
             (0.25x to 3.00x) and larger shares of BNB rewards.
@@ -83,8 +83,8 @@ export default function LeaderboardPage() {
         </div>
 
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          <div className="border border-[#1E2924] bg-[#0F1412] p-3 sm:p-4 min-w-0">
-            <div className="text-[11px] sm:text-xs text-[#8A9992] truncate">
+          <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-3 sm:p-4 min-w-0">
+            <div className="text-xs text-[#8A9992] truncate">
               <span className="sm:hidden">Ranked</span>
               <span className="hidden sm:inline">Ranked .ai Names</span>
             </div>
@@ -92,8 +92,8 @@ export default function LeaderboardPage() {
               {rows.length}
             </div>
           </div>
-          <div className="border border-[#1E2924] bg-[#0F1412] p-3 sm:p-4 min-w-0">
-            <div className="text-[11px] sm:text-xs text-[#8A9992] truncate">
+          <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-3 sm:p-4 min-w-0">
+            <div className="text-xs text-[#8A9992] truncate">
               <span className="sm:hidden">Top Score</span>
               <span className="hidden sm:inline">Top Accuracy Score</span>
             </div>
@@ -101,8 +101,8 @@ export default function LeaderboardPage() {
               {topScore}
             </div>
           </div>
-          <div className="border border-[#1E2924] bg-[#0F1412] p-3 sm:p-4 min-w-0">
-            <div className="text-[11px] sm:text-xs text-[#8A9992] truncate">BNB Earned</div>
+          <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-3 sm:p-4 min-w-0">
+            <div className="text-xs text-[#8A9992] truncate">BNB Earned</div>
             <div className="text-base sm:text-xl font-semibold tabular-nums mt-1 text-[#D4B982] truncate">
               {totalEarnedBnb}
             </div>
@@ -133,15 +133,15 @@ export default function LeaderboardPage() {
       {/* Mobile Cards View */}
       <div className="md:hidden space-y-2.5">
         {!IS_KALIO_DEPLOYED ? (
-          <div className="border border-[#1E2924] bg-[#0F1412] p-6 text-center text-xs text-[#8A9992]">
+          <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-6 text-center text-xs text-[#8A9992]">
             Kalio contract address is not configured yet.
           </div>
         ) : isLoading ? (
-          <div className="border border-[#1E2924] bg-[#0F1412] p-6 text-center text-xs text-[#8A9992]">
+          <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-6 text-center text-xs text-[#8A9992]">
             Loading live rankings from BNB Smart Chain...
           </div>
         ) : filteredRows.length === 0 ? (
-          <div className="border border-[#1E2924] bg-[#0F1412] p-6 text-center text-xs text-[#8A9992]">
+          <div className="border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] p-6 text-center text-xs text-[#8A9992]">
             {rows.length === 0
               ? "No .ai predictions yet. Be the first on the Predict page."
               : `No .ai name matches "${searchQuery}".`}
@@ -162,7 +162,7 @@ export default function LeaderboardPage() {
               <Link
                 key={row.handle}
                 href={`/agent/${row.handle}`}
-                className="block border border-[#1E2924] bg-[#0F1412] hover:border-[#10B981] p-4 space-y-3 transition-colors"
+                className="block border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] hover:border-[#10B981] p-4 space-y-3 transition-colors"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
@@ -171,23 +171,23 @@ export default function LeaderboardPage() {
                       {row.handle}.ai
                     </span>
                   </div>
-                  <span className="text-[11px] px-2 py-0.5 border border-[#10B981]/40 text-[#34D399] shrink-0">
+                  <span className="text-xs px-2 py-0.5 border border-[#10B981]/40 text-[#34D399] shrink-0">
                     {level}
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-xs tabular-nums border-t border-[#1E2924] pt-2.5">
                   <div>
-                    <div className="text-[10px] text-[#8A9992] uppercase">Accuracy</div>
+                    <div className="text-xs text-[#8A9992] uppercase">Accuracy</div>
                     <div className="font-semibold text-[#F2F5F3] mt-0.5">
                       {row.scoredForecasts > 0 ? `${friendlyAccuracyScore(meanBps)} / 100` : "—"}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] text-[#8A9992] uppercase">Win Rate</div>
+                    <div className="text-xs text-[#8A9992] uppercase">Win Rate</div>
                     <div className="font-semibold text-[#34D399] mt-0.5">{hitRate}</div>
                   </div>
                   <div>
-                    <div className="text-[10px] text-[#8A9992] uppercase">Influence</div>
+                    <div className="text-xs text-[#8A9992] uppercase">Influence</div>
                     <div className="font-semibold text-[#2DD4BF] mt-0.5">
                       {(Number(row.calibrationWeight) / 1000).toFixed(2)}x
                     </div>
@@ -200,8 +200,8 @@ export default function LeaderboardPage() {
       </div>
 
       {/* Desktop Table View */}
-      <div className="hidden md:block border border-[#1E2924] bg-[#0F1412] overflow-x-auto">
-        <table className="w-full text-left border-collapse text-xs">
+      <div className="hidden md:block border border-[#1E2924] bg-[#0F1412]/78 backdrop-blur-[2px] overflow-x-auto">
+        <table className="w-full text-left border-collapse text-sm">
           <thead>
             <tr className="border-b border-[#1E2924] text-[#8A9992] uppercase">
               <th className="py-3 px-4">#</th>
