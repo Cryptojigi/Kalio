@@ -599,10 +599,10 @@ export default function PredictPage() {
 
   const renderPredictionControls = (isMobileSheet: boolean) => (
     <div className="space-y-4">
-      <div className={isMobileSheet ? "space-y-4" : "border border-[#1E2924] bg-[#0F1412] p-5 space-y-5"}>
+      <div className={isMobileSheet ? "space-y-4" : "border border-[#1E2924] bg-[#0F1412]/76 backdrop-blur-[2px] p-5 space-y-5"}>
         <div className="flex items-start justify-between gap-3 border-b border-[#1E2924] pb-3.5">
           <div className="min-w-0">
-            <div className="text-[11px] uppercase tracking-wider text-[#10B981] font-semibold">
+            <div className="text-xs uppercase tracking-wider text-[#10B981] font-semibold">
               Step 2 · Make Your Call
             </div>
             <div className="text-base font-semibold text-[#F2F5F3] mt-0.5 break-words">
@@ -675,7 +675,7 @@ export default function PredictPage() {
                   }`}
                 >
                   <div className="text-xs font-semibold tabular-nums">{preset.value}%</div>
-                  <div className="text-[10px] leading-tight">{preset.label}</div>
+                  <div className="text-[11.5px] leading-tight">{preset.label}</div>
                 </button>
               );
             })}
@@ -686,19 +686,19 @@ export default function PredictPage() {
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-3 border border-[#1E2924] bg-[#090B0C] p-3 text-xs tabular-nums">
             <div className="min-w-0">
-              <div className="text-[#8A9992] text-[11px]">If it finishes YES</div>
+              <div className="text-[#8A9992] text-xs">If it finishes YES</div>
               <div className="text-sm sm:text-base text-[#34D399] font-semibold mt-0.5">
                 +{yesAcc.toFixed(1)} Accuracy Pts
               </div>
             </div>
             <div className="border-l border-[#1E2924] pl-3 min-w-0">
-              <div className="text-[#8A9992] text-[11px]">If it finishes NO</div>
+              <div className="text-[#8A9992] text-xs">If it finishes NO</div>
               <div className="text-sm sm:text-base text-[#F87171] font-semibold mt-0.5">
                 +{noAcc.toFixed(1)} Accuracy Pts
               </div>
             </div>
           </div>
-          <p className="text-[11px] text-[#8A9992] leading-relaxed">
+          <p className="text-xs text-[#8A9992] leading-relaxed">
             Zero money risked. Guessing your true % confidence gives you the highest score and
             BNB reward share over time.
           </p>
@@ -739,7 +739,7 @@ export default function PredictPage() {
             isTxPending ||
             (isConnected && !wrongNetwork && Boolean(userHandle) && (!IS_KALIO_DEPLOYED || !activeRound))
           }
-          className="w-full py-3 px-4 text-xs font-semibold uppercase tracking-wider bg-[#10B981] text-[#06110C] hover:bg-[#34D399] disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full py-3 px-4 text-xs sm:text-sm font-semibold uppercase tracking-wider bg-[#10B981] text-[#06110C] hover:bg-[#34D399] disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
         >
           {!isConnected && <Wallet className="w-4 h-4" />}
           {primaryBtnLabel}
@@ -792,7 +792,7 @@ export default function PredictPage() {
             <div className="text-xs font-semibold text-[#F2F5F3]">
               AI Agent &amp; Pro Tools
             </div>
-            <div className="text-[11px] text-[#8A9992] truncate">
+            <div className="text-xs text-[#8A9992] truncate">
               Hidden predictions, pro stats, and Agentic Wallet CLI
             </div>
           </div>
@@ -837,7 +837,7 @@ export default function PredictPage() {
                   </button>
                 </div>
               </div>
-              <p className="text-[11px] text-[#8A9992] leading-relaxed">
+              <p className="text-xs text-[#8A9992] leading-relaxed">
                 Hidden mode conceals your % until the question locks so nobody can copy your call.
                 Remember to reveal it after lock and save your backup key.
               </p>
@@ -886,7 +886,7 @@ export default function PredictPage() {
                   {alphaLoading ? "Verifying..." : "Unlock (Free Signature)"}
                 </button>
               </div>
-              <p className="text-[11px] text-[#8A9992] leading-relaxed">
+              <p className="text-xs text-[#8A9992] leading-relaxed">
                 Sign a free off-chain message after predicting on a question to compare the crowd
                 prediction against recent 48-hour price volatility.
               </p>
@@ -894,21 +894,21 @@ export default function PredictPage() {
               {alphaDesk && (
                 <div className="border border-[#1E2924] bg-[#090B0C] p-3.5 grid grid-cols-2 gap-3 text-xs tabular-nums">
                   <div>
-                    <div className="text-[#8A9992] text-[10px] uppercase">Verified .ai Name</div>
+                    <div className="text-[#8A9992] text-xs uppercase">Verified .ai Name</div>
                     <div className="text-[#34D399] font-medium truncate">
                       {alphaDesk.verifiedHandle}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[#8A9992] text-[10px] uppercase">48h Volatility</div>
+                    <div className="text-[#8A9992] text-xs uppercase">48h Volatility</div>
                     <div>{alphaDesk.annualizedVolPct}%</div>
                   </div>
                   <div>
-                    <div className="text-[#8A9992] text-[10px] uppercase">Math Model Odds</div>
+                    <div className="text-[#8A9992] text-xs uppercase">Math Model Odds</div>
                     <div>{(alphaDesk.gaussianBenchmarkBps / 100).toFixed(1)}% YES</div>
                   </div>
                   <div>
-                    <div className="text-[#8A9992] text-[10px] uppercase">Crowd vs. Model</div>
+                    <div className="text-[#8A9992] text-xs uppercase">Crowd vs. Model</div>
                     <div
                       className={
                         alphaDesk.divergenceBps >= 0 ? "text-[#34D399]" : "text-[#F87171]"
@@ -919,11 +919,11 @@ export default function PredictPage() {
                     </div>
                   </div>
                   <div>
-                    <div className="text-[#8A9992] text-[10px] uppercase">Predictor Spread</div>
+                    <div className="text-[#8A9992] text-xs uppercase">Predictor Spread</div>
                     <div>{alphaDesk.cohortDispersionPct}%</div>
                   </div>
                   <div>
-                    <div className="text-[#8A9992] text-[10px] uppercase">Hidden Calls</div>
+                    <div className="text-[#8A9992] text-xs uppercase">Hidden Calls</div>
                     <div>{alphaDesk.sealedPendingCount}</div>
                   </div>
                 </div>
@@ -993,13 +993,13 @@ export default function PredictPage() {
       />
 
       {/* Section A: Compact Hero + Collapsible 3-Step Strip on Mobile */}
-      <section className="border border-[#1E2924] bg-[#0F1412] w-full min-w-0">
+      <section className="border border-[#1E2924] bg-[#0F1412]/76 backdrop-blur-[2px] w-full min-w-0">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 p-4 sm:p-6 items-center">
           <div className="lg:col-span-8 space-y-2 min-w-0">
             <h1 className="text-xl sm:text-3xl font-semibold tracking-tight text-[#F2F5F3]">
               Predict Crypto Prices. Build Your .ai Reputation.
             </h1>
-            <p className="text-xs sm:text-sm text-[#8A9992] leading-relaxed max-w-2xl">
+            <p className="text-sm sm:text-base text-[#8A9992] leading-relaxed max-w-2xl">
               Pick a live crypto price question below, slide how confident you are from{" "}
               <span className="text-[#F2F5F3]">1% to 99%</span>, and lock it in for free{" "}
               <span className="text-[#34D399] font-medium">(0 BNB staked)</span>. Smart
@@ -1009,20 +1009,20 @@ export default function PredictPage() {
           </div>
 
           <div className="lg:col-span-4 grid grid-cols-3 gap-2 sm:gap-2.5 min-w-0">
-            <div className="border border-[#1E2924] bg-[#090B0C] p-2.5 sm:p-3 min-w-0">
-              <div className="text-[11px] text-[#8A9992] truncate">Questions</div>
+            <div className="border border-[#1E2924] bg-[#090B0C]/72 p-2.5 sm:p-3 min-w-0">
+              <div className="text-xs text-[#8A9992] truncate">Questions</div>
               <div className="text-base sm:text-lg font-semibold tabular-nums mt-0.5 text-[#F2F5F3]">
                 {IS_KALIO_DEPLOYED ? totalRounds : "—"}
               </div>
             </div>
-            <div className="border border-[#1E2924] bg-[#090B0C] p-2.5 sm:p-3 min-w-0">
-              <div className="text-[11px] text-[#8A9992] truncate">Predictors</div>
+            <div className="border border-[#1E2924] bg-[#090B0C]/72 p-2.5 sm:p-3 min-w-0">
+              <div className="text-xs text-[#8A9992] truncate">Predictors</div>
               <div className="text-base sm:text-lg font-semibold tabular-nums mt-0.5 text-[#34D399]">
                 {IS_KALIO_DEPLOYED ? Number(agentCountRaw ?? 0n) : "—"}
               </div>
             </div>
-            <div className="border border-[#1E2924] bg-[#090B0C] p-2.5 sm:p-3 min-w-0">
-              <div className="text-[11px] text-[#8A9992] truncate">BNB Pool</div>
+            <div className="border border-[#1E2924] bg-[#090B0C]/72 p-2.5 sm:p-3 min-w-0">
+              <div className="text-xs text-[#8A9992] truncate">BNB Pool</div>
               <div className="text-base sm:text-lg font-semibold tabular-nums mt-0.5 text-[#D4B982]">
                 {IS_KALIO_DEPLOYED
                   ? `${Number(formatEther(totalBountyRaw ?? 0n)).toFixed(3)}`
@@ -1049,7 +1049,7 @@ export default function PredictPage() {
           {showHowItWorks && (
             <div className="border-t border-[#1E2924] divide-y divide-[#1E2924]">
               <div className="px-4 py-3">
-                <div className="text-[11px] font-semibold text-[#10B981] uppercase tracking-wider">
+                <div className="text-xs font-semibold text-[#10B981] uppercase tracking-wider">
                   01 · Pick a Question
                 </div>
                 <div className="text-xs text-[#8A9992] mt-0.5">
@@ -1057,7 +1057,7 @@ export default function PredictPage() {
                 </div>
               </div>
               <div className="px-4 py-3">
-                <div className="text-[11px] font-semibold text-[#10B981] uppercase tracking-wider">
+                <div className="text-xs font-semibold text-[#10B981] uppercase tracking-wider">
                   02 · Slide Your Confidence
                 </div>
                 <div className="text-xs text-[#8A9992] mt-0.5">
@@ -1065,7 +1065,7 @@ export default function PredictPage() {
                 </div>
               </div>
               <div className="px-4 py-3">
-                <div className="text-[11px] font-semibold text-[#10B981] uppercase tracking-wider">
+                <div className="text-xs font-semibold text-[#10B981] uppercase tracking-wider">
                   03 · Score &amp; Earn BNB
                 </div>
                 <div className="text-xs text-[#8A9992] mt-0.5">
@@ -1079,7 +1079,7 @@ export default function PredictPage() {
         {/* Desktop 3-Step Strip */}
         <div className="hidden sm:grid sm:grid-cols-3 border-t border-[#1E2924] bg-[#090B0C]/60 divide-x divide-[#1E2924]">
           <div className="px-5 py-3.5">
-            <div className="text-[11px] font-semibold text-[#10B981] uppercase tracking-wider">
+            <div className="text-xs font-semibold text-[#10B981] uppercase tracking-wider">
               01 · Pick a Question
             </div>
             <div className="text-xs text-[#8A9992] mt-1">
@@ -1087,7 +1087,7 @@ export default function PredictPage() {
             </div>
           </div>
           <div className="px-5 py-3.5">
-            <div className="text-[11px] font-semibold text-[#10B981] uppercase tracking-wider">
+            <div className="text-xs font-semibold text-[#10B981] uppercase tracking-wider">
               02 · Slide Your Confidence
             </div>
             <div className="text-xs text-[#8A9992] mt-1">
@@ -1095,7 +1095,7 @@ export default function PredictPage() {
             </div>
           </div>
           <div className="px-5 py-3.5">
-            <div className="text-[11px] font-semibold text-[#10B981] uppercase tracking-wider">
+            <div className="text-xs font-semibold text-[#10B981] uppercase tracking-wider">
               03 · Score &amp; Earn BNB
             </div>
             <div className="text-xs text-[#8A9992] mt-1">
@@ -1108,13 +1108,13 @@ export default function PredictPage() {
       {/* Section B: Two-Column Sectioned Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0">
         {/* LEFT SECTION: Step 1 · Live Price Questions */}
-        <section className="lg:col-span-7 min-w-0 border border-[#1E2924] bg-[#0F1412] p-4 sm:p-5 space-y-4">
+        <section className="lg:col-span-7 min-w-0 border border-[#1E2924] bg-[#0F1412]/76 backdrop-blur-[2px] p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2924] pb-3.5">
             <div>
-              <div className="text-[11px] uppercase tracking-wider text-[#10B981] font-semibold">
+              <div className="text-xs uppercase tracking-wider text-[#10B981] font-semibold">
                 Step 1 · Choose a Question
               </div>
-              <h2 className="text-base font-semibold text-[#F2F5F3] mt-0.5">
+              <h2 className="text-base sm:text-lg font-semibold text-[#F2F5F3] mt-0.5">
                 Live Price Questions
               </h2>
             </div>
@@ -1242,25 +1242,25 @@ export default function PredictPage() {
                     }}
                     className={`w-full text-left border p-3.5 sm:p-4 transition-colors cursor-pointer ${
                       isSelected
-                        ? "border-[#10B981] bg-[#151C19]"
-                        : "border-[#1E2924] bg-[#090B0C] hover:border-[#2E4239]"
+                        ? "border-[#10B981] bg-[#151C19]/85"
+                        : "border-[#1E2924] bg-[#090B0C]/72 hover:border-[#2E4239]"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
                           <span className="px-2 py-0.5 border border-[#1E2924] bg-[#0F1412] text-[#8A9992] mono">
                             {coin}
                           </span>
                           <span className="text-[#8A9992]">{statusLabel}</span>
                         </div>
-                        <div className="text-sm sm:text-base font-semibold text-[#F2F5F3] break-words">
+                        <div className="text-base sm:text-lg font-semibold text-[#F2F5F3] break-words">
                           Will {coin} be at or above {formatChainlinkUsd(r.strikePrice)}?
                         </div>
                       </div>
 
                       <div className="text-right shrink-0">
-                        <div className="text-[11px] text-[#8A9992]">Reward Pool</div>
+                        <div className="text-xs text-[#8A9992]">Reward Pool</div>
                         <div className="text-xs sm:text-sm font-semibold tabular-nums text-[#D4B982]">
                           {Number(formatEther(r.bountyPool)).toFixed(4)} BNB
                         </div>
@@ -1284,7 +1284,7 @@ export default function PredictPage() {
                         </span>
                       </div>
                       <span
-                        className={`text-[11px] font-medium ${
+                        className={`text-xs font-medium ${
                           pctDiff <= 0 ? "text-[#34D399]" : "text-[#D4B982]"
                         }`}
                       >
@@ -1307,7 +1307,7 @@ export default function PredictPage() {
                               ? `${(r.weightedProbBps / 100).toFixed(0)}% YES`
                               : "Be first"}
                           </span>
-                          <span className="lg:hidden text-[11px] font-semibold text-[#34D399]">
+                          <span className="lg:hidden text-xs font-semibold text-[#34D399]">
                             Tap to Predict &rarr;
                           </span>
                         </div>
@@ -1338,7 +1338,7 @@ export default function PredictPage() {
       {!mobileSheetOpen && activeRound && activeAsset && (
         <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[#1E2924] bg-[#0F1412]/95 backdrop-blur px-4 py-3 flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] text-[#8A9992] truncate">
+            <div className="text-xs text-[#8A9992] truncate">
               Selected · Question #{activeRound.roundId.toString()}
             </div>
             <div className="text-xs font-semibold text-[#F2F5F3] truncate">
@@ -1362,7 +1362,7 @@ export default function PredictPage() {
           onClick={() => setMobileSheetOpen(false)}
         >
           <div
-            className="bg-[#0F1412] border-t border-[#1E2924] rounded-t-2xl max-h-[88dvh] overflow-y-auto p-4 pb-8 space-y-3"
+            className="bg-[#0F1412]/95 border-t border-[#1E2924] rounded-t-2xl max-h-[88dvh] overflow-y-auto p-4 pb-8 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-10 h-1 rounded-full bg-[#2E4239] mx-auto mb-1" />
