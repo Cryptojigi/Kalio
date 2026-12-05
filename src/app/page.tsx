@@ -599,7 +599,7 @@ export default function PredictPage() {
 
   const renderPredictionControls = (isMobileSheet: boolean) => (
     <div className="space-y-4">
-      <div className={isMobileSheet ? "space-y-4" : "border border-[#1E2924] bg-[#0F1412]/76 backdrop-blur-[2px] p-5 space-y-5"}>
+      <div className={isMobileSheet ? "space-y-4" : "border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm p-5 space-y-5"}>
         <div className="flex items-start justify-between gap-3 border-b border-[#1E2924] pb-3.5">
           <div className="min-w-0">
             <div className="text-xs uppercase tracking-wider text-[#10B981] font-semibold">
@@ -993,7 +993,7 @@ export default function PredictPage() {
       />
 
       {/* Section A: Compact Hero + Collapsible 3-Step Strip on Mobile */}
-      <section className="border border-[#1E2924] bg-[#0F1412]/76 backdrop-blur-[2px] w-full min-w-0">
+      <section className="border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm w-full min-w-0">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 p-4 sm:p-6 items-center">
           <div className="lg:col-span-8 space-y-2 min-w-0">
             <h1 className="text-xl sm:text-3xl font-semibold tracking-tight text-[#F2F5F3]">
@@ -1108,7 +1108,7 @@ export default function PredictPage() {
       {/* Section B: Two-Column Sectioned Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0">
         {/* LEFT SECTION: Step 1 · Live Price Questions */}
-        <section className="lg:col-span-7 min-w-0 border border-[#1E2924] bg-[#0F1412]/76 backdrop-blur-[2px] p-4 sm:p-5 space-y-4">
+        <section className="lg:col-span-7 min-w-0 border border-[#1E2924] bg-[#0F1412]/88 backdrop-blur-sm p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2924] pb-3.5">
             <div>
               <div className="text-xs uppercase tracking-wider text-[#10B981] font-semibold">
