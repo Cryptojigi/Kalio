@@ -3,13 +3,13 @@
 import React, { useEffect, useRef } from "react";
 
 const BUCKET_COLORS = [
-  "rgba(120, 142, 132, 0.11)",
-  "rgba(98, 148, 128, 0.17)",
-  "rgba(64, 162, 126, 0.24)",
-  "rgba(28, 178, 128, 0.32)",
-  "rgba(16, 185, 129, 0.40)",
-  "rgba(52, 211, 153, 0.48)",
-  "rgba(110, 231, 183, 0.58)",
+  "rgba(120, 142, 132, 0.08)",
+  "rgba(98, 148, 128, 0.13)",
+  "rgba(64, 162, 126, 0.18)",
+  "rgba(28, 178, 128, 0.24)",
+  "rgba(16, 185, 129, 0.30)",
+  "rgba(52, 211, 153, 0.36)",
+  "rgba(110, 231, 183, 0.42)",
 ] as const;
 
 export function DotMatrixBackground() {
