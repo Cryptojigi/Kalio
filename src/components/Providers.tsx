@@ -8,7 +8,7 @@ import { bsc } from "@reown/appkit/networks";
 import { wagmiAdapter, projectId, networks } from "@/lib/wagmi";
 
 const appUrl =
-  process.env.NEXT_PUBLIC_APP_URL || "https://kalio-bsc.vercel.app";
+  process.env.NEXT_PUBLIC_APP_URL || "https://usekalio.vercel.app";
 
 const resolvedUrl =
   typeof window !== "undefined" ? window.location.origin : appUrl;
