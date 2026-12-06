@@ -125,6 +125,15 @@ function randomBytes32(): Hex {
     .join("")}` as Hex;
 }
 
+function sanitizeAiHandle(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/\.ai$/, "")
+    .replace(/[^a-z0-9]/g, "")
+    .slice(0, 20);
+}
+
 function formatCountdown(targetSec: number, nowSec: number): string {
   const diff = targetSec - nowSec;
   if (diff <= 0) return "Ended";
@@ -163,6 +172,7 @@ export default function PredictPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedCmd, setCopiedCmd] = useState<boolean>(false);
   const [copiedAiPrompt, setCopiedAiPrompt] = useState<boolean>(false);
+  const [trackedHandleInput, setTrackedHandleInput] = useState<string>("");
   const [showProTools, setShowProTools] = useState<boolean>(false);
   const [showHowItWorks, setShowHowItWorks] = useState<boolean>(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
@@ -186,6 +196,26 @@ export default function PredictPage() {
       document.body.style.overflow = "";
     };
   }, [mobileSheetOpen]);
+
+  // Restore saved .ai name tracker after hydration
+  useEffect(() => {
+    const saved = localStorage.getItem("kalio_tracked_handle");
+    if (!saved) return;
+    const rafId = requestAnimationFrame(() => {
+      setTrackedHandleInput(saved);
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, []);
+
+  function updateTrackedHandle(val: string) {
+    setTrackedHandleInput(val);
+    const cleaned = sanitizeAiHandle(val);
+    if (cleaned) {
+      localStorage.setItem("kalio_tracked_handle", val);
+    } else {
+      localStorage.removeItem("kalio_tracked_handle");
+    }
+  }
 
   // Live Chainlink BSC Mainnet spot prices
   const { data: feedResults } = useReadContracts({
@@ -224,6 +254,15 @@ export default function PredictPage() {
     typeof userHandleRaw === "string" && userHandleRaw.length > 0
       ? userHandleRaw
       : null;
+
+  const cleanTrackedHandle = sanitizeAiHandle(trackedHandleInput);
+  const effectiveHandle =
+    userHandle || (cleanTrackedHandle.length >= 3 ? cleanTrackedHandle : null);
+
+  const trackedTokenId = useMemo(() => {
+    if (!effectiveHandle) return undefined;
+    return BigInt(keccak256(toBytes(effectiveHandle)));
+  }, [effectiveHandle]);
 
   // Protocol counters
   const { data: roundCountRaw, refetch: refetchRounds } = useReadContract({
@@ -321,6 +360,35 @@ export default function PredictPage() {
         defaultRound
       : defaultRound;
 
+  const { data: trackedForecastRaw } = useReadContract({
+    address: KALIO_ADDRESS,
+    abi: KALIO_ABI,
+    functionName: "forecasts",
+    args:
+      activeRound && trackedTokenId !== undefined
+        ? [activeRound.roundId, trackedTokenId]
+        : undefined,
+    chainId: BSC_CHAIN_ID,
+    query: {
+      enabled: Boolean(
+        IS_KALIO_DEPLOYED && activeRound && trackedTokenId !== undefined
+      ),
+      refetchInterval: 8_000,
+    },
+  });
+
+  const trackedForecast = useMemo(() => {
+    if (!Array.isArray(trackedForecastRaw) || trackedForecastRaw.length < 9) {
+      return null;
+    }
+    return {
+      probBps: Number(trackedForecastRaw[2]),
+      exists: Boolean(trackedForecastRaw[4]),
+      isSealed: Boolean(trackedForecastRaw[5]),
+      revealed: Boolean(trackedForecastRaw[6]),
+    };
+  }, [trackedForecastRaw]);
+
   const probBps = Math.max(100, Math.min(9900, Math.round(probPct * 100)));
   const rationaleHash: Hex = useMemo(() => {
     const trimmed = rationaleNote.trim();
@@ -348,8 +416,18 @@ export default function PredictPage() {
   const aiProPrompt = useMemo(() => {
     const rid = activeRound ? activeRound.roundId.toString() : "0";
     const toAddr = IS_KALIO_DEPLOYED ? KALIO_ADDRESS : "<DEPLOYED_KALIO_ADDRESS>";
-    return `On BNB Smart Chain (chainId 56), preview a 0 BNB contract call using my Agentic Wallet to ${toAddr} with exact inputData ${openForecastCalldata} — function signature forecastOpen(uint256,uint16,bytes32) with args (${rid}, ${probBps}, ${rationaleHash}).`;
-  }, [activeRound, probBps, rationaleHash, openForecastCalldata]);
+    const questionSummary = activeRound
+      ? `${baseAssetName(activeRound.symbol)} >= ${formatChainlinkUsd(activeRound.strikePrice)}, ${probPct}% YES`
+      : `${probPct}% YES`;
+    return `On BNB Smart Chain (chainId 56), preview a 0 BNB contract call using my Agentic Wallet for Kalio Question #${rid} (${questionSummary}) to ${toAddr} with exact inputData ${openForecastCalldata} — function signature forecastOpen(uint256,uint16,bytes32) with args (${rid}, ${probBps}, ${rationaleHash}).`;
+  }, [activeRound, probPct, probBps, rationaleHash, openForecastCalldata]);
+
+  function handleCopyAiProPrompt() {
+    navigator.clipboard.writeText(aiProPrompt);
+    setCopiedAiPrompt(true);
+    setErrorMsg(null);
+    setTimeout(() => setCopiedAiPrompt(false), 3500);
+  }
 
   async function handleSubmitForecast() {
     setErrorMsg(null);
@@ -728,40 +806,125 @@ export default function PredictPage() {
           />
         </div>
 
-        {/* Friendly Guide When Connected Without .ai Name */}
-        {isConnected && !userHandle && (
-          <div className="border border-[#10B981]/35 bg-[#10B981]/5 p-3 text-xs text-[#8A9992] space-y-2">
-            <div className="font-semibold text-[#34D399]">
-              No .ai name detected on this main wallet
+        {/* Your .ai Name Live Tracker */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="kalio-ai-tracker" className="text-xs text-[#8A9992]">
+              Your .ai Name (tracks live on-chain confirmation)
+            </label>
+            {effectiveHandle && (
+              <Link
+                href={`/agent/${effectiveHandle}`}
+                className="inline-flex items-center gap-0.5 text-xs text-[#34D399] hover:underline shrink-0"
+              >
+                {effectiveHandle}.ai Profile <ArrowUpRight className="w-3 h-3" />
+              </Link>
+            )}
+          </div>
+          {userHandle ? (
+            <div className="px-3 py-2 text-xs bg-[#090B0C] border border-[#10B981]/50 text-[#34D399] font-medium flex items-center justify-between">
+              <span>Connected via wallet: {userHandle}.ai</span>
+              <span>Active</span>
             </div>
-            <p className="leading-relaxed">
-              Is your <span className="text-[#F2F5F3]">name.ai</span> inside a{" "}
-              <span className="text-[#F2F5F3]">Binance Agentic Wallet sub-account</span>? QR logins
-              connect your main Web3 wallet instead. You can still predict cleanly via Binance AI
-              Pro below, or tap the button to claim a free .ai ID on this wallet.
-            </p>
+          ) : (
+            <div className="flex items-center border border-[#1E2924] bg-[#090B0C] focus-within:border-[#10B981]">
+              <input
+                id="kalio-ai-tracker"
+                type="text"
+                value={trackedHandleInput}
+                onChange={(e) => updateTrackedHandle(e.target.value)}
+                placeholder="Type your .ai handle (e.g. xynetech)"
+                className="flex-1 min-w-0 px-3 py-2 text-xs bg-transparent text-[#F2F5F3] placeholder:text-[#8A9992]/60 focus:outline-none"
+              />
+              <span className="px-2.5 text-xs text-[#8A9992] border-l border-[#1E2924] select-none">
+                .ai
+              </span>
+            </div>
+          )}
+
+          {effectiveHandle && activeRound && trackedForecast?.exists && (
+            <div className="border border-[#34D399]/45 bg-[#10B981]/10 px-3 py-2 text-xs text-[#34D399] flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <Check className="w-3.5 h-3.5 shrink-0" />
+                {trackedForecast.revealed
+                  ? `${effectiveHandle}.ai recorded ${Math.round(trackedForecast.probBps / 100)}% YES on Q#${activeRound.roundId.toString()}`
+                  : `${effectiveHandle}.ai saved a hidden call on Q#${activeRound.roundId.toString()}`}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Primary Action Flow: Direct Wallet if it owns .ai, otherwise 1-Tap Binance AI Pro */}
+        {userHandle ? (
+          <button
+            onClick={handleSubmitForecast}
+            disabled={isTxPending || !IS_KALIO_DEPLOYED || !activeRound}
+            className="w-full py-3 px-4 text-xs sm:text-sm font-semibold uppercase tracking-wider bg-[#10B981] text-[#06110C] hover:bg-[#34D399] disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            {primaryBtnLabel}
+          </button>
+        ) : (
+          <div className="space-y-2.5">
             <button
               type="button"
-              onClick={() => setShowProTools(true)}
-              className="text-xs font-medium text-[#34D399] hover:underline"
+              onClick={handleCopyAiProPrompt}
+              disabled={!IS_KALIO_DEPLOYED || !activeRound}
+              className="w-full py-3 px-4 text-xs sm:text-sm font-semibold bg-[#10B981] text-[#06110C] hover:bg-[#34D399] disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
             >
-              Predict via Binance AI Pro &rarr;
+              {copiedAiPrompt ? (
+                <>
+                  <Check className="w-4 h-4 shrink-0" />
+                  Copied Q#{activeRound?.roundId.toString() ?? "0"} · {probPct}% YES for Binance AI Pro
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  Copy Binance AI Pro Call · Q#{activeRound?.roundId.toString() ?? "0"} · {probPct}% YES
+                </>
+              )}
             </button>
+
+            {copiedAiPrompt && (
+              <div className="border border-[#10B981]/50 bg-[#10B981]/10 p-3 text-xs text-[#F2F5F3] space-y-1">
+                <div className="font-semibold text-[#34D399]">
+                  Ready to paste into Binance AI Pro!
+                </div>
+                <p className="text-[#9BA9A2] leading-relaxed">
+                  Open <span className="text-[#F2F5F3]">Binance App &rarr; AI Pro</span>, paste,
+                  and tap <span className="text-[#F2F5F3]">Confirm</span>. Your{" "}
+                  {effectiveHandle ? `${effectiveHandle}.ai` : ".ai"} call updates here within
+                  seconds.
+                </p>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={handleSubmitForecast}
+                disabled={isTxPending}
+                className="py-2.5 px-3 text-xs border border-[#1E2924] bg-[#090B0C] hover:border-[#10B981] text-[#F2F5F3] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Wallet className="w-3.5 h-3.5 text-[#8A9992] shrink-0" />
+                <span className="truncate">
+                  {!isConnected
+                    ? "Connect Browser Wallet"
+                    : wrongNetwork
+                      ? "Switch to BNB Chain"
+                      : "How to Get Free .ai"}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowProTools((prev) => !prev)}
+                className="py-2.5 px-3 text-xs border border-[#1E2924] bg-[#090B0C] hover:border-[#2DD4BF] text-[#8A9992] hover:text-[#F2F5F3] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Terminal className="w-3.5 h-3.5 text-[#2DD4BF] shrink-0" />
+                <span>{showProTools ? "Hide Agent Tools" : "View Full Prompt / CLI"}</span>
+              </button>
+            </div>
           </div>
         )}
-
-        {/* Primary Smart Action Button */}
-        <button
-          onClick={handleSubmitForecast}
-          disabled={
-            isTxPending ||
-            (isConnected && !wrongNetwork && Boolean(userHandle) && (!IS_KALIO_DEPLOYED || !activeRound))
-          }
-          className="w-full py-3 px-4 text-xs sm:text-sm font-semibold uppercase tracking-wider bg-[#10B981] text-[#06110C] hover:bg-[#34D399] disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
-        >
-          {!isConnected && <Wallet className="w-4 h-4" />}
-          {primaryBtnLabel}
-        </button>
 
         {/* Settle & Reward Claim Actions */}
         {activeRound && (
@@ -960,11 +1123,7 @@ export default function PredictPage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(aiProPrompt);
-                      setCopiedAiPrompt(true);
-                      setTimeout(() => setCopiedAiPrompt(false), 1800);
-                    }}
+                    onClick={handleCopyAiProPrompt}
                     className="inline-flex items-center gap-1 text-xs text-[#34D399] hover:underline shrink-0"
                   >
                     {copiedAiPrompt ? (
