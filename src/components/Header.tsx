@@ -354,9 +354,12 @@ export function Header() {
               <li>Tap the homepage banner: <span className="text-[#34D399]">Wallet &rarr; Agent ID</span>.</li>
               <li>Pick your permanent lowercase name (3–15 letters/numbers) and confirm once on BNB Chain.</li>
             </ol>
-            <p className="text-xs text-[#8A9992]">
-              Already claimed a <code className="mono text-[#F2F5F3]">.ai</code> name? Make sure that
-              same wallet address is connected above, then refresh to start predicting.
+            <p className="text-xs text-[#8A9992] leading-relaxed">
+              Already have a <code className="mono text-[#F2F5F3]">.ai</code> name inside your{" "}
+              <span className="text-[#F2F5F3]">Binance Agentic Wallet sub-account</span>? QR logins
+              connect your main Web3 wallet instead — open{" "}
+              <span className="text-[#34D399]">AI Agent &amp; Pro Tools</span> at the bottom of the
+              Predict card to copy a 1-tap prompt for Binance AI Pro or CLI!
             </p>
           </div>
         </div>
