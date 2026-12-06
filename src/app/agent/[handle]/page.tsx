@@ -8,7 +8,7 @@ import { friendlyAccuracyScore, friendlyTierLabel } from "@/lib/brier";
 
 const SERVER_RPC =
   process.env.BSC_SERVER_RPC_URL || "https://bsc-dataseed.binance.org";
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://kalio-bsc.vercel.app";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://usekalio.vercel.app";
 
 interface PageProps {
   params: Promise<{ handle: string }>;
