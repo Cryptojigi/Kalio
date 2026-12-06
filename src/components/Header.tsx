@@ -350,7 +350,7 @@ export function Header() {
               can claim your name inside the official Binance App:
             </p>
             <ol className="text-sm text-[#F2F5F3] space-y-2 list-decimal list-inside">
-              <li>Open the Binance App (v3.22.2+) and tap <span className="text-[#34D399]">Wallet</span>.</li>
+              <li>Open the Binance App and tap <span className="text-[#34D399]">Wallet</span>.</li>
               <li>Tap the homepage banner: <span className="text-[#34D399]">Wallet &rarr; Agent ID</span>.</li>
               <li>Pick your permanent lowercase name (3–15 letters/numbers) and confirm once on BNB Chain.</li>
             </ol>
