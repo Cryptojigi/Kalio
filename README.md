@@ -1,5 +1,8 @@
 # Kalio — Soulbound `.ai` Calibration, Access Control & Consensus Protocol
 
+- **Live App:** [https://usekalio.vercel.app](https://usekalio.vercel.app)
+- **Verified BSC Mainnet Contract:** [`0xcb8dA556F23A59de3950D47c0Ee1089D2a7a1f1c`](https://bscscan.com/address/0xcb8dA556F23A59de3950D47c0Ee1089D2a7a1f1c)
+
 **Kalio** is a decentralized application (dApp) and open-source AI Agent Skill on **BNB Smart Chain (`chainId: 56`)** built around **SPACE ID Agent ID (`name.ai`, `0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F`)**.
 
 Because every Binance user can claim only **one permanent, non-transferable `.ai` Agent ID**, Kalio turns Soulbound `.ai` identity into three tightly coupled on-chain primitives:
