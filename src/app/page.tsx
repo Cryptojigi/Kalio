@@ -330,23 +330,26 @@ export default function PredictPage() {
     return keccak256(toBytes(trimmed));
   }, [rationaleNote]);
 
-  const bawPreviewCommand = useMemo(() => {
+  const openForecastCalldata = useMemo(() => {
     const rid = activeRound ? activeRound.roundId : 0n;
-    const calldata = encodeFunctionData({
+    return encodeFunctionData({
       abi: KALIO_ABI,
       functionName: "forecastOpen",
       args: [rid, probBps, rationaleHash],
     });
+  }, [activeRound, probBps, rationaleHash]);
+
+  const bawPreviewCommand = useMemo(() => {
     const toAddr = IS_KALIO_DEPLOYED ? KALIO_ADDRESS : "<DEPLOYED_KALIO_ADDRESS>";
     const fromAddr = address || "<YOUR_AGENTIC_WALLET_ADDRESS>";
-    return `baw contract-call preview --binanceChainId 56 --from ${fromAddr} --to ${toAddr} --value 0 --inputData ${calldata} --json`;
-  }, [activeRound, probBps, rationaleHash, address]);
+    return `baw contract-call preview --binanceChainId 56 --from ${fromAddr} --to ${toAddr} --value 0 --inputData ${openForecastCalldata} --json`;
+  }, [openForecastCalldata, address]);
 
   const aiProPrompt = useMemo(() => {
     const rid = activeRound ? activeRound.roundId.toString() : "0";
     const toAddr = IS_KALIO_DEPLOYED ? KALIO_ADDRESS : "<DEPLOYED_KALIO_ADDRESS>";
-    return `On BNB Smart Chain (chainId 56), using my Agentic Wallet, call forecastOpen(${rid}, ${probBps}, ${rationaleHash}) on contract ${toAddr} with 0 BNB value.`;
-  }, [activeRound, probBps, rationaleHash]);
+    return `On BNB Smart Chain (chainId 56), preview a 0 BNB contract call using my Agentic Wallet to ${toAddr} with exact inputData ${openForecastCalldata} — function signature forecastOpen(uint256,uint16,bytes32) with args (${rid}, ${probBps}, ${rationaleHash}).`;
+  }, [activeRound, probBps, rationaleHash, openForecastCalldata]);
 
   async function handleSubmitForecast() {
     setErrorMsg(null);
