@@ -162,6 +162,7 @@ export default function PredictPage() {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedCmd, setCopiedCmd] = useState<boolean>(false);
+  const [copiedAiPrompt, setCopiedAiPrompt] = useState<boolean>(false);
   const [showProTools, setShowProTools] = useState<boolean>(false);
   const [showHowItWorks, setShowHowItWorks] = useState<boolean>(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
@@ -340,6 +341,12 @@ export default function PredictPage() {
     const fromAddr = address || "<YOUR_AGENTIC_WALLET_ADDRESS>";
     return `baw contract-call preview --binanceChainId 56 --from ${fromAddr} --to ${toAddr} --value 0 --inputData ${calldata} --json`;
   }, [activeRound, probBps, rationaleHash, address]);
+
+  const aiProPrompt = useMemo(() => {
+    const rid = activeRound ? activeRound.roundId.toString() : "0";
+    const toAddr = IS_KALIO_DEPLOYED ? KALIO_ADDRESS : "<DEPLOYED_KALIO_ADDRESS>";
+    return `On BNB Smart Chain (chainId 56), using my Agentic Wallet, call forecastOpen(${rid}, ${probBps}, ${rationaleHash}) on contract ${toAddr} with 0 BNB value.`;
+  }, [activeRound, probBps, rationaleHash]);
 
   async function handleSubmitForecast() {
     setErrorMsg(null);
@@ -720,15 +727,23 @@ export default function PredictPage() {
 
         {/* Friendly Guide When Connected Without .ai Name */}
         {isConnected && !userHandle && (
-          <div className="border border-[#10B981]/35 bg-[#10B981]/5 p-3 text-xs text-[#8A9992] space-y-1">
+          <div className="border border-[#10B981]/35 bg-[#10B981]/5 p-3 text-xs text-[#8A9992] space-y-2">
             <div className="font-semibold text-[#34D399]">
-              One quick thing needed: a free .ai name
+              No .ai name detected on this main wallet
             </div>
             <p className="leading-relaxed">
-              To keep rankings fair and bot-free, predictions are tied to a{" "}
-              <span className="text-[#F2F5F3]">name.ai</span> ID. Tap below to see how to claim
-              yours in 30 seconds inside the Binance App.
+              Is your <span className="text-[#F2F5F3]">name.ai</span> inside a{" "}
+              <span className="text-[#F2F5F3]">Binance Agentic Wallet sub-account</span>? QR logins
+              connect your main Web3 wallet instead. You can still predict cleanly via Binance AI
+              Pro below, or tap the button to claim a free .ai ID on this wallet.
             </p>
+            <button
+              type="button"
+              onClick={() => setShowProTools(true)}
+              className="text-xs font-medium text-[#34D399] hover:underline"
+            >
+              Predict via Binance AI Pro &rarr;
+            </button>
           </div>
         )}
 
@@ -930,48 +945,87 @@ export default function PredictPage() {
               )}
             </div>
 
-            {/* 3. Binance Agentic Wallet CLI */}
-            <div className="space-y-2.5 pt-4 border-t border-[#1E2924]">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Terminal className="w-4 h-4 text-[#10B981] shrink-0" />
-                  <span className="text-xs font-semibold text-[#F2F5F3] truncate">
-                    Binance Agentic Wallet (baw) CLI
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(bawPreviewCommand);
-                    setCopiedCmd(true);
-                    setTimeout(() => setCopiedCmd(false), 1800);
-                  }}
-                  className="inline-flex items-center gap-1 text-xs text-[#8A9992] hover:text-[#F2F5F3] shrink-0"
-                >
-                  {copiedCmd ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-[#34D399]" /> Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" /> Copy
-                    </>
-                  )}
-                </button>
-              </div>
-              <pre className="p-3 bg-[#090B0C] border border-[#1E2924] text-[11px] mono text-[#F2F5F3] overflow-x-auto whitespace-pre-wrap break-all">
-                {bawPreviewCommand}
-              </pre>
-              <div className="flex items-center justify-between text-[11px] text-[#8A9992]">
-                <span>Zero-value call · AutoReject-safe</span>
-                {userHandle && (
-                  <Link
-                    href={`/agent/${userHandle}`}
-                    className="inline-flex items-center gap-1 text-[#34D399] hover:underline"
+            {/* 3. Binance AI Pro (Agentic Sub-Account Prompt) & baw CLI */}
+            <div className="space-y-4 pt-4 border-t border-[#1E2924]">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Sparkles className="w-4 h-4 text-[#34D399] shrink-0" />
+                    <span className="text-xs font-semibold text-[#F2F5F3] truncate">
+                      Binance AI Pro Prompt (Sub-Account)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(aiProPrompt);
+                      setCopiedAiPrompt(true);
+                      setTimeout(() => setCopiedAiPrompt(false), 1800);
+                    }}
+                    className="inline-flex items-center gap-1 text-xs text-[#34D399] hover:underline shrink-0"
                   >
-                    My Profile <ArrowUpRight className="w-3 h-3" />
-                  </Link>
-                )}
+                    {copiedAiPrompt ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" /> Copied Prompt
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" /> Copy Prompt
+                      </>
+                    )}
+                  </button>
+                </div>
+                <p className="text-xs text-[#8A9992] leading-relaxed">
+                  If your <span className="text-[#F2F5F3]">.ai</span> ID is in your Binance Agentic
+                  Wallet sub-account, paste this into Binance AI Pro inside the Binance App:
+                </p>
+                <pre className="p-3 bg-[#090B0C] border border-[#1E2924] text-xs mono text-[#F2F5F3] overflow-x-auto whitespace-pre-wrap break-words">
+                  {aiProPrompt}
+                </pre>
+              </div>
+
+              <div className="space-y-2.5 pt-3 border-t border-[#1E2924]">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Terminal className="w-4 h-4 text-[#10B981] shrink-0" />
+                    <span className="text-xs font-semibold text-[#F2F5F3] truncate">
+                      Binance Agentic Wallet (baw) CLI
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(bawPreviewCommand);
+                      setCopiedCmd(true);
+                      setTimeout(() => setCopiedCmd(false), 1800);
+                    }}
+                    className="inline-flex items-center gap-1 text-xs text-[#8A9992] hover:text-[#F2F5F3] shrink-0"
+                  >
+                    {copiedCmd ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[#34D399]" /> Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" /> Copy
+                      </>
+                    )}
+                  </button>
+                </div>
+                <pre className="p-3 bg-[#090B0C] border border-[#1E2924] text-xs mono text-[#F2F5F3] overflow-x-auto whitespace-pre-wrap break-all">
+                  {bawPreviewCommand}
+                </pre>
+                <div className="flex items-center justify-between text-xs text-[#8A9992]">
+                  <span>Zero-value call · AutoReject-safe</span>
+                  {userHandle && (
+                    <Link
+                      href={`/agent/${userHandle}`}
+                      className="inline-flex items-center gap-1 text-[#34D399] hover:underline"
+                    >
+                      My Profile <ArrowUpRight className="w-3 h-3" />
+                    </Link>
+                  )}
+                </div>
               </div>
             </div>
           </div>
