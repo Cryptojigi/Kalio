@@ -1,3 +1,5 @@
+export const preferredRegion = "fra1"; // Binance geoblocks US IPs; Vercel defaults there
+
 import { NextRequest, NextResponse } from "next/server";
 import {
   createPublicClient,
